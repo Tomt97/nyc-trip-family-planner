@@ -170,6 +170,23 @@ h1,h2,h3{font-family:"Newsreader",Georgia,serif;margin:0}
   opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%)}
 .foot{padding:4px 18px 26px;color:var(--muted);font-size:12.5px;max-width:1680px;margin:0 auto}
+/* flight schedule strip */
+.flights{max-width:1680px;margin:14px auto 0;padding:0 14px}
+.flights-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.flights{padding:0 10px}.flights-grid{grid-template-columns:1fr}}
+.flight-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+.flight-card h2{font-size:19px}
+.flight-card .sub{color:var(--muted);font-size:12.5px;margin:2px 0 10px}
+.leg{display:grid;grid-template-columns:118px 1fr;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}
+.leg .when{font-weight:800;font-size:13.5px;line-height:1.35}
+.leg .when small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
+.leg .what{font-size:14px}
+.leg .what small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.leg.leave{background:#fff4d6;border:1px solid #ecd28a;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+@media (prefers-color-scheme: dark){.leg.leave{background:#3a2f10;border-color:#6b5a1e}}
+.leg.leave .when{color:var(--gold-ink)}
+@media (prefers-color-scheme: dark){.leg.leave .when{color:#f0d488}}
+.plane{font-weight:800;color:var(--green2)}
 
 /* iPad landscape and smaller laptops: keep calendar + places side by side */
 @media (min-width:901px) and (max-width:1180px){
@@ -247,11 +264,84 @@ h1,h2,h3{font-family:"Newsreader",Georgia,serif;margin:0}
 </div>
 <div id="warnbar" role="status"></div>
 
+<section class="flights" aria-label="Flight schedule">
+  <div class="flights-grid">
+    <div class="flight-card">
+      <h2>✈ Flying out · Mon Dec 21</h2>
+      <p class="sub">United Basic Economy, family of four. Houston and Chicago times are Central, New York is Eastern. Also locked in yellow on the calendar below.</p>
+      <div class="leg leave">
+        <div class="when">Leave home 3:30 AM<small>Central · Tomball</small></div>
+        <div class="what"><b>Suggested leave time: 3:30 AM</b>
+          <small>Drive to Fine Airport Parking at IAH is about 30 min (27 miles via TX-249 and Sam Houston Tollway) with no traffic at that hour. Allow 40 to 45 min with loading the car, so you reach the lot about 4:05 to 4:15 AM. Latest safe leave: 3:45 AM.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">About 4:10 AM<small>Central</small></div>
+        <div class="what">Fine Airport Parking, 3100 Greens Rd, then free shuttle to IAH
+          <small>Self Covered, already paid. Shuttles run every 5 to 10 min, 24 hours. The lot suggests arriving 2 hours before the flight (4:20 AM); early entry is fine, any extra time is settled at exit. Reservation entry was booked for 5:00 AM, so scan in and ask staff if the gate balks.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">About 4:35 AM<small>Central</small></div>
+        <div class="what">IAH check-in, checked bags, security, to the gate
+          <small>2 checked bags, 4 carry-ons, 4 backpacks. That puts you at the gate about 1 hr 45 min before departure.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">6:20 to 9:08 AM<small>Central</small></div>
+        <div class="what"><span class="plane">UA 2616</span> · Houston IAH → Chicago ORD
+          <small>2 hr 48 min. Seats 27A, 27B, 27C, 27D, all together.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">9:08 to 10:05 AM<small>Central · 57 min</small></div>
+        <div class="what">Layover in Chicago ORD
+          <small>Same airline, bags checked through. Head straight to the next gate, then coffee.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">10:05 AM to 1:22 PM<small>Central → Eastern</small></div>
+        <div class="what"><span class="plane">UA 669</span> · Chicago ORD → New York LGA
+          <small>2 hr 17 min flying, lands 1:22 PM New York time. Tommy 23A, Jennifer 23B; check the United app for Norah and Hanna's seats.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">About 2:15 PM<small>Eastern</small></div>
+        <div class="what">Bags at LGA, ride to Hampton Inn, check-in from 3:00 PM
+          <small>Ride is about 30 to 45 min. Large taxi van or prebooked SUV fits 2 checked bags plus 4 carry-ons.</small></div>
+      </div>
+    </div>
+    <div class="flight-card">
+      <h2>✈ Flying home · Sat Dec 26 into Sun Dec 27</h2>
+      <p class="sub">United Basic Economy, family of four. New York time is Eastern, Chicago and Houston are Central. Also locked in yellow on the calendar below.</p>
+      <div class="leg leave">
+        <div class="when">Leave hotel 3:30 PM<small>Eastern · Sat Dec 26</small></div>
+        <div class="what"><b>Hard deadline: out of the hotel by 3:30 PM</b>
+          <small>Collect stored bags first (checkout is 11:00 AM). Ride to LGA is about 30 to 45 min, so you are at the airport about 4:15 PM, roughly 2 hours before the flight.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">6:20 to 8:06 PM<small>Eastern → Central</small></div>
+        <div class="what"><span class="plane">UA 1761</span> · New York LGA → Chicago ORD
+          <small>2 hr 46 min flying, lands 8:06 PM Chicago time. Seats 23A, 23B, 23C, 23D, all together.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">8:06 to 9:43 PM<small>Central · 1 hr 37 min</small></div>
+        <div class="what">Layover in Chicago ORD
+          <small>Comfortable connection. Dinner in the terminal, then the last leg home.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">9:43 PM to 12:45 AM<small>Central · lands Sun Dec 27</small></div>
+        <div class="what"><span class="plane">UA 2665</span> · Chicago ORD → Houston IAH
+          <small>3 hr 2 min. Tommy 14F, Jennifer 14E; check the United app for Norah and Hanna's seats.</small></div>
+      </div>
+      <div class="leg">
+        <div class="when">About 1:30 AM<small>Central · Sun Dec 27</small></div>
+        <div class="what">Shuttle back to Fine Airport Parking and drive home
+          <small>Parking exit is booked for 1:30 AM, $0 due at the lot. Drive back to Tomball is about 30 to 40 min, so home about 2:15 to 2:30 AM.</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <main class="layout">
   <section class="panel" aria-label="Trip calendar">
     <div class="panel-head">
       <h2>Calendar</h2>
-      <p>6 AM to midnight, New York time. Prefilled with the Dec 19 rain-swap plan: downtown Tuesday, indoor Midtown Thursday.</p>
+      <p>3 AM to midnight so the flights fit. Monday morning blocks are Houston (Central) time, the rest of the trip is New York (Eastern) time, and Saturday night flights switch back to Central. Prefilled with the Dec 19 rain-swap plan: downtown Tuesday, indoor Midtown Thursday.</p>
       <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Choose a day to view"></div>
     </div>
     <div class="cal-scroll" id="calScroll">
@@ -325,7 +415,7 @@ var DAYS=[
  {dow:"Fri Dec 25",short:"Fri 25",wx:"AM showers, high 47. Christmas Day"},
  {dow:"Sat Dec 26",short:"Sat 26",wx:"Dry, high 50. Fly home"}
 ];
-var START=360, END=1440, HOURPX=68; /* 6 AM to midnight */
+var START=180, END=1440, HOURPX=68; /* 3 AM to midnight, so the Houston departure morning fits */
 function T(h,m){return h*60+(m||0)}
 function fmt(min){var h=Math.floor(min/60),m=min%60,ap=h>=12?"PM":"AM";var hh=h%12;if(hh===0)hh=12;
   return hh+(m?":"+("0"+m).slice(-2):"")+" "+ap}
@@ -389,8 +479,14 @@ function E(day,start,dur,title,kind,opts){opts=opts||{};
   return {id:uid++,day:day,start:start,dur:dur,title:title,kind:kind||"see",
     locked:!!opts.locked,placeId:opts.placeId||null,note:opts.note||""};}
 function defaultEvents(){uid=1;return [
- /* Mon Dec 21 */
- E(0,T(13,22),38,"Land at LGA, UA 669","see",{locked:true,note:"Flight lands 1:22 PM. Bags, then ride to the hotel, about 30 to 45 min."}),
+ /* Mon Dec 21, Houston morning in Central time, then New York time from landing */
+ E(0,T(3,30),40,"Leave home for IAH (CT)","see",{locked:true,note:"Suggested leave time 3:30 AM Central from Tomball. Drive to Fine Airport Parking is about 30 min, 27 miles via TX-249 and Sam Houston Tollway, no traffic at that hour. Allow 40 to 45 min with loading. Latest safe leave 3:45 AM."}),
+ E(0,T(4,10),25,"Fine Airport Parking + shuttle (CT)","see",{locked:true,note:"3100 Greens Rd, Self Covered, already paid. Shuttles every 5 to 10 min, 24 hours. Lot suggests arriving 2 hours before the flight (4:20 AM). Reservation entry was booked 5:00 AM; early entry is fine, extra time settled at exit, staff on site if the QR balks."}),
+ E(0,T(4,35),105,"IAH check-in, bags, security, gate (CT)","see",{locked:true,note:"2 checked bags, 4 carry-ons, 4 backpacks. At the gate about 1 hr 45 min before the 6:20 AM departure. Boarding usually starts about 30 min before."}),
+ E(0,T(6,20),168,"UA 2616 IAH to ORD (CT)","see",{locked:true,note:"Departs Houston 6:20 AM Central, lands Chicago 9:08 AM Central. 2 hr 48 min. Seats 27A, 27B, 27C, 27D."}),
+ E(0,T(9,8),57,"Layover Chicago ORD (CT)","see",{locked:true,note:"57 min connection. Bags checked through. Head straight to the UA 669 gate."}),
+ E(0,T(10,5),197,"UA 669 ORD to LGA","see",{locked:true,note:"Departs Chicago 10:05 AM Central, lands New York 1:22 PM Eastern. 2 hr 17 min flying; this block runs to the 1:22 PM landing on the clock. Tommy 23A, Jennifer 23B; check the United app for Norah and Hanna's seats."}),
+ E(0,T(13,22),38,"Land at LGA, bags and ride out","see",{locked:true,note:"Flight lands 1:22 PM Eastern. Bags, then ride to the hotel, about 30 to 45 min."}),
  E(0,T(15,0),45,"Hotel check-in and settle in","see",{locked:true,placeId:"hampton",note:"Hampton Inn, 220 W 41st St. Check-in from 3 PM."}),
  E(0,T(17,0),30,"Saks light show","see",{placeId:"saks",note:"Shows every 10 min from 5 PM. Walk about 10 min from hotel."}),
  E(0,T(17,40),45,"Bryant Park Holiday Shops, first look","shop",{placeId:"bryant"}),
@@ -459,9 +555,11 @@ function defaultEvents(){uid=1;return [
  E(5,T(11,15),75,"NYPL Schwarzman Building","see",{placeId:"nypl",note:"Open Sat 10 AM to 6 PM. Polonsky Exhibition and Holiday Displays."}),
  E(5,T(13,30),45,"Lunch near the hotel","food"),
  E(5,T(14,15),45,"Bryant Park shops and Fifth Ave windows, last look","shop",{placeId:"bryant",note:"Back to hotel about 3:10 PM, collect bags."}),
- E(5,T(15,30),45,"Leave for LGA","see",{locked:true,note:"Hard deadline. Rideshare 30 to 45 min."}),
- E(5,T(16,15),125,"At LGA: check in and security","see",{locked:true}),
- E(5,T(18,20),30,"Flight home, UA 1761 LGA to ORD","see",{locked:true,note:"Then UA 2665 ORD to IAH, lands 12:45 AM Sun Dec 27."})
+ E(5,T(15,30),45,"Leave hotel for LGA","see",{locked:true,note:"Hard deadline, out by 3:30 PM Eastern. Collect stored bags first. Ride to LGA about 30 to 45 min."}),
+ E(5,T(16,15),125,"At LGA: check in and security","see",{locked:true,note:"At the airport about 4:15 PM, roughly 2 hours before the 6:20 PM flight."}),
+ E(5,T(18,20),106,"UA 1761 LGA to ORD","see",{locked:true,note:"Departs New York 6:20 PM Eastern, lands Chicago 8:06 PM Central. 2 hr 46 min flying; this block ends at the 8:06 PM landing on the clock. Seats 23A, 23B, 23C, 23D."}),
+ E(5,T(20,6),97,"Layover Chicago ORD (CT)","see",{locked:true,note:"1 hr 37 min connection, Central time. Dinner in the terminal."}),
+ E(5,T(21,43),137,"UA 2665 ORD to IAH (CT)","see",{locked:true,note:"Departs Chicago 9:43 PM Central, lands Houston 12:45 AM Central Sun Dec 27. 3 hr 2 min. Tommy 14F, Jennifer 14E; check the United app for Norah and Hanna's seats. Then shuttle to Fine Airport Parking (exit booked 1:30 AM, $0 due) and about 30 to 40 min drive home to Tomball, home about 2:15 to 2:30 AM."})
 ];}
 var events=defaultEvents();
 var phoneDay=(function(){var now=new Date();
@@ -482,7 +580,7 @@ function placedDay(placeId){var e=events.filter(function(x){return x.placeId===p
    allows an origin, up to 9 waypoints, and a destination, so longer days
    split into parts that continue where the last part ended. */
 var HOTEL="Hampton Inn Manhattan Times Square Central, 220 W 41st St, New York, NY";
-var SKIP_ROUTE=/^(OPEN|Hotel rest|Breakfast|Quick hotel|Leave for|At LGA|Flight home|Land at|Hotel check-in|Hotel checkout|Lunch near|Dinner: Koreatown)/i;
+var SKIP_ROUTE=/^(OPEN|Hotel rest|Breakfast|Quick hotel|Leave home|Leave hotel|Fine Airport|IAH check|UA \d|Layover|At LGA|Land at|Hotel check-in|Hotel checkout|Lunch near|Dinner: Koreatown)/i;
 function stopQuery(ev){
   if(ev.placeId&&placeById[ev.placeId]){
     var p=placeById[ev.placeId];
@@ -921,8 +1019,8 @@ document.getElementById("hidePlaced").addEventListener("click",function(){
     :"Showing all saved places again.");
 });
 render();
-/* start scrolled to about 8 AM so mornings are visible first */
-document.getElementById("calScroll").scrollTop=(T(8,0)-START)/60*HOURPX;
+/* start at the top, 3 AM, so Monday's leave-home and flight blocks show first */
+document.getElementById("calScroll").scrollTop=0;
 </script>
 </body>
 </html>
