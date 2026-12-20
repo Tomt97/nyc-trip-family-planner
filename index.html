@@ -261,6 +261,8 @@ h1,h2,h3{font-family:"Newsreader",Georgia,serif;margin:0}
   <div class="top-actions">
     <button id="copyBtn" type="button">Copy schedule to share</button>
     <button id="resetBtn" type="button">Reset to suggested plan</button>
+    <button id="shareBtn" type="button">Copy family link</button>
+    <span id="syncStatus" role="status" style="align-self:center;font-size:13px;font-weight:700">Sync: starting…</span>
     <a href="https://maps.app.goo.gl/b6Zy1LgwUkKNRP8RA?g_st=i" target="_blank" rel="noopener">Open Hanna's Google Maps list</a>
   </div>
 </header>
@@ -347,7 +349,7 @@ h1,h2,h3{font-family:"Newsreader",Georgia,serif;margin:0}
     </div>
   </aside>
 </main>
-<p class="foot">Temperatures in the day headers are New York City high/low with the daytime feels-like, from the weather.com forecast checked Dec 19 evening. It will shift before the trip, so recheck closer to Dec 21. This family copy does not sync: changes stay on your screen, so copy the schedule and send it to Tommy to make picks final. Hotel: Hampton Inn Manhattan/Times Square Central, 220 W 41st St.</p>
+<p class="foot">Temperatures in the day headers are New York City high/low with the daytime feels-like, from the weather.com forecast checked Dec 19 evening. It will shift before the trip, so recheck closer to Dec 21. Changes save automatically and sync for everyone who opens the exact family link (the part after # matters, keep it private to the family). Last change wins if two people edit at once. Hotel: Hampton Inn Manhattan/Times Square Central, 220 W 41st St.</p>
 
 <div class="overlay" id="overlay">
   <div class="sheet-wrap">
@@ -936,6 +938,7 @@ function openAdd(p){
 /* ---------- top actions ---------- */
 document.getElementById("search").addEventListener("input",renderCards);
 document.getElementById("resetBtn").addEventListener("click",function(){
+  if(!confirm("Reset the shared schedule for everyone back to the suggested plan?"))return;
   events=defaultEvents();render();
   toast("Back to the suggested plan, locks restored.");
 });
@@ -1057,6 +1060,90 @@ document.getElementById("hidePlaced").addEventListener("click",function(){
   toast(hidePlaced?"Hiding places already on the calendar. Tap Hide added again to show them."
     :"Showing all saved places again.");
 });
+/* ---------- shared sync (link-only) ----------
+   State lives in a jsonstorage.com bin. Bin id + write key travel only in
+   the URL hash (#s=id.key), never in page code, so only link holders can
+   read/write. No hash = first open creates a bin and rewrites the hash;
+   share that exact link with family. Last write wins. */
+var SYNC={id:null,key:null,ts:0,dirty:false,saving:false,applying:false,lastJson:"",timer:null};
+function syncStatus(t){var el=document.getElementById("syncStatus");if(el)el.textContent=t;}
+function stateJson(){
+  var custom=PLACES.filter(function(p){return /^(own|new)\d/.test(String(p.id))});
+  return JSON.stringify({v:1,ts:SYNC.ts,events:events.map(function(e){
+    return {id:e.id,day:e.day,start:e.start,dur:e.dur,title:e.title,kind:e.kind,
+      locked:e.locked,placeId:e.placeId,note:e.note};}),customPlaces:custom});
+}
+function applyState(data){
+  if(!data||!Array.isArray(data.events))return false;
+  SYNC.applying=true;
+  (data.customPlaces||[]).forEach(function(cp){
+    if(!placeById[cp.id]){PLACES.splice(22,0,cp);placeById[cp.id]=cp;}});
+  events=data.events; uid=events.reduce(function(m,e){return Math.max(m,e.id||0)},0)+1;
+  SYNC.ts=data.ts||0; SYNC.lastJson=stateJson();
+  render(); SYNC.applying=false;
+  syncStatus("Saved ✓ "+new Date(SYNC.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
+  return true;
+}
+function scheduleSave(){
+  if(SYNC.applying||!SYNC.id)return;
+  var j=stateJson(); if(j===SYNC.lastJson)return;
+  SYNC.dirty=true; syncStatus("Saving…");
+  clearTimeout(SYNC.timer); SYNC.timer=setTimeout(saveNow,700);
+}
+function saveNow(){
+  if(!SYNC.id||SYNC.saving)return;
+  SYNC.saving=true; SYNC.ts=Date.now();
+  var body=stateJson();
+  fetch("https://jsonstorage.com/"+SYNC.id,{method:"PUT",
+    headers:{"Content-Type":"application/json","X-Bin-Key":SYNC.key},body:body})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json().catch(function(){return{}})})
+  .then(function(){SYNC.lastJson=body;SYNC.dirty=false;SYNC.saving=false;
+    syncStatus("Saved ✓ "+new Date(SYNC.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
+    if(stateJson()!==body)scheduleSave();})
+  .catch(function(){SYNC.saving=false;syncStatus("Save failed, retrying…");
+    clearTimeout(SYNC.timer);SYNC.timer=setTimeout(saveNow,4000);});
+}
+function pollSync(){
+  if(!SYNC.id||SYNC.dirty||SYNC.saving)return;
+  fetch("https://jsonstorage.com/"+SYNC.id,{cache:"no-store"})
+  .then(function(r){return r.ok?r.json():null})
+  .then(function(data){if(data&&data.ts>SYNC.ts)applyState(data);})
+  .catch(function(){});
+}
+function initSync(){
+  var m=location.hash.match(/#s=([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)/);
+  if(m){SYNC.id=m[1];SYNC.key=m[2];syncStatus("Sync: loading…");
+    fetch("https://jsonstorage.com/"+SYNC.id,{cache:"no-store"})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(data){if(!applyState(data))throw new Error("empty");
+      setInterval(pollSync,12000);})
+    .catch(function(){syncStatus("Sync link not found, showing suggested plan");
+      SYNC.lastJson=stateJson();});
+    return;}
+  SYNC.ts=Date.now();
+  fetch("https://jsonstorage.com",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:stateJson()})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(function(d){SYNC.id=d.id;SYNC.key=d.key;SYNC.lastJson=stateJson();
+    history.replaceState(null,"","#s="+d.id+"."+d.key);
+    syncStatus("Saved ✓ share this exact link");
+    toast("Shared planner ready. Copy the family link and send it to Jennifer, Norah, and Hanna.");
+    setInterval(pollSync,12000);})
+  .catch(function(){syncStatus("Sync unavailable, changes stay on this screen");});
+}
+document.getElementById("shareBtn").addEventListener("click",function(){
+  var url=location.href;
+  function done(){toast("Family link copied. Anyone with this exact link can edit.");}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(url).then(done,function(){fallbackCopy(url);done();});
+  else{fallbackCopy(url);done();}
+});
+var _render=render;
+render=function(){_render();scheduleSave();};
+var _renderCards=renderCards;
+renderCards=function(){_renderCards();scheduleSave();};
+initSync();
+
 render();
 /* start at the top, 3 AM, so Monday's leave-home and flight blocks show first */
 document.getElementById("calScroll").scrollTop=0;
