@@ -292,7 +292,7 @@ h1,h2,h3{font-family:"Newsreader",Georgia,serif;margin:0}
   <aside class="panel" aria-label="Saved places">
     <div class="panel-head">
       <h2>Hanna's saved places</h2>
-      <p id="placesCount">All 42 places from the NYC Christmas Google Maps list, sorted into Highly recommended, Good if nearby, and Lower priority. Google rating and part of town on every card. Tap By area to group Midtown, Chinatown, Uptown, and the rest together.</p>
+      <p id="placesCount">All 85 places from Hanna's NYC Google Maps list, plus the Columbus Circle and Union Square holiday market cards (87 cards), sorted into Highly recommended, Good if nearby, and Lower priority. Google rating and part of town on every card. Tap By area to group Midtown, Chinatown, Uptown, and the rest together.</p>
     </div>
     <div class="side-scroll" id="sideScroll">
       <div class="refresh-box">
@@ -301,7 +301,7 @@ h1,h2,h3{font-family:"Newsreader",Georgia,serif;margin:0}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           <span id="refreshLabel">Check for new saves and add them</span>
         </button>
-        <div class="meta" id="refreshMeta" aria-live="polite"><strong>Last checked Dec 19, 2026:</strong> 42 places, all shown below with Google ratings checked that day. Refreshing never moves anything already on the calendar.</div>
+        <div class="meta" id="refreshMeta" aria-live="polite"><strong>Last checked Dec 20, 2026:</strong> 85 places on Hanna's Google Maps list, all shown below, plus 2 holiday market cards. Ratings from Google where available. Refreshing never moves anything already on the calendar.</div>
         <a class="refresh-open" href="https://maps.app.goo.gl/b6Zy1LgwUkKNRP8RA?g_st=i" target="_blank" rel="noopener">Open Hanna's list in Google Maps</a>
         <div class="new-place" id="newPlaceBox">
           <label for="newPlaceName">Spot a new save in the list? Add it here and it will be marked NEW.</label>
@@ -382,12 +382,12 @@ function fmtShortRange(s,d){var e=s+d;
 function durLabel(d){if(d<60)return d+" min";var h=Math.floor(d/60),m=d%60;return h+" hr"+(m?" "+m+" min":"")}
 function fmtReviews(n){if(!n)return "";if(n>=1000)return (n/1000).toFixed(n>=10000?0:1).replace(/\.0$/,"")+"k";return ""+n}
 function ratingTag(p){if(!p.rating)return "";
-  return '<span class="tag star" title="Google rating, checked Dec 19, 2026">★ '+p.rating.toFixed(1)+
+  return '<span class="tag star" title="Google rating, checked Dec 20, 2026">★ '+p.rating.toFixed(1)+
     (p.reviews?' · '+fmtReviews(p.reviews)+' reviews':'')+'</span>'}
 function hoodTag(p){if(!p.hood)return "";
   return '<span class="tag hood" title="Part of town">'+escapeHtml(p.hood)+'</span>'}
 
-/* tier: 1 highly recommended, 2 good if nearby, 3 lower priority (out of the way, skipped, or lower-rated). Google ratings checked Dec 19, 2026; review counts where verified that day. */
+/* tier: 1 highly recommended, 2 good if nearby, 3 lower priority (out of the way, skipped, or lower-rated). Google ratings refreshed Dec 20, 2026 from Hanna's saved list; review counts where verified. */
 var PLACES=[
 {id:"rockefeller",name:"Rockefeller Center and tree",tier:1,kind:"see",dur:30,rating:4.7,area:"Midtown, 48th St side",note:"Tree photos early morning or after 10 PM only. Enter from 48th St."},
 {id:"saks",name:"Saks Fifth Avenue light show",tier:1,kind:"see",dur:60,rating:4.4,reviews:7033,area:"611 Fifth Ave",note:"Light show every 10 min, 5 to 11 PM. Windows too."},
@@ -430,7 +430,52 @@ var PLACES=[
 {id:"ghostbusters",name:"Ghostbusters Headquarters",tier:2,kind:"see",dur:15,rating:4.7,reviews:6254,area:"14 N Moore St, Tribeca",note:"Quick photo stop Fri between Chinatown and the ferry, only if ahead of schedule."},
 {id:"plaza",name:"The Plaza",tier:3,kind:"see",dur:15,rating:4.6,area:"768 Fifth Ave",note:"Tommy skipped this one. Two-minute exterior photo only if he says so."},
 {id:"barpisellino",name:"Bar Pisellino",tier:3,kind:"food",dur:30,rating:4.0,reviews:1073,area:"52 Grove St, Village",note:"Hanna's Paris hot chocolate note. It is a cafe-bar, so daytime hot chocolate and pastries only."},
-{id:"hamiltongrange",name:"Hamilton Grange National Memorial",tier:3,kind:"see",dur:45,rating:4.7,area:"414 W 141st St, Harlem",note:"No day goes near Harlem. About 40 min each way, needs its own trip north."}
+{id:"hamiltongrange",name:"Hamilton Grange National Memorial",tier:3,kind:"see",dur:45,rating:4.7,area:"414 W 141st St, Harlem",note:"No day goes near Harlem. About 40 min each way, needs its own trip north."},
+{"id": "gbowbridge", "name": "Bow Bridge", "tier": 1, "kind": "see", "dur": 30, "rating": 4.8, "reviews": 4200, "area": "Central Park, Bow Bridge, New York, NY 10024", "note": "Hanna note: PICS. On the planned route and worth the stop."},
+{"id": "gcolumbuscircle", "name": "Columbus Circle", "tier": 1, "kind": "see", "dur": 30, "rating": 4.5, "reviews": 8480, "area": "848 Columbus Cir, New York, NY 10019", "note": "On the planned route and worth the stop."},
+{"id": "gsalon94", "name": "Salon 94", "tier": 3, "kind": "see", "dur": 30, "rating": 4.4, "reviews": 234, "area": "3 E 89th St, New York, NY 10128", "note": "Hanna note: PICS. Upper East Side gallery, far from every day's route."},
+{"id": "gthemorganlibrarymuseum", "name": "The Morgan Library & Museum", "tier": 1, "kind": "see", "dur": 30, "rating": 4.7, "reviews": 5550, "area": "225 Madison Ave, New York, NY 10016", "note": "Hanna note: Free tix fridays 5-8 just get in advance?. Rated 4.7 and close to a planned day."},
+{"id": "g53rdstreetlibrary", "name": "53rd Street Library", "tier": 1, "kind": "see", "dur": 30, "rating": 4.6, "reviews": 482, "area": "18 W 53rd St, New York, NY 10019", "note": "Hanna note: PICS. Rated 4.6 and close to a planned day."},
+{"id": "gcartierfifthavenuemansion", "name": "Cartier Fifth Avenue Mansion", "tier": 1, "kind": "see", "dur": 30, "rating": 4, "reviews": 1220, "area": "653 5th Ave, New York, NY 10022", "note": "On the planned route and worth the stop."},
+{"id": "gcornerstonetavern", "name": "Cornerstone Tavern", "tier": 3, "kind": "food", "dur": 75, "rating": 4.3, "reviews": 810, "area": "961 2nd Ave (At, E 51st St, New York, NY 10022", "note": "Hanna note: PASS BY. Bar, and east side out of the way."},
+{"id": "gyummycheesepasta", "name": "Yummy Cheese Pasta", "tier": 1, "kind": "see", "dur": 30, "rating": 4.8, "reviews": 1770, "area": "695 9th Ave, New York, NY 10036", "note": "Rated 4.8 and close to a planned day.", "isNew": true},
+{"id": "gkinokuniyanewyork", "name": "Kinokuniya New York", "tier": 1, "kind": "shop", "dur": 30, "rating": 4.7, "reviews": 9790, "area": "1073 6th Ave 2nd Floor, New York, NY 10018", "note": "Hanna note: BIGGEST KINOKUNIYA. On the planned route and worth the stop."},
+{"id": "gbunnybrocoffee", "name": "Bunny&Bro Coffee", "tier": 1, "kind": "food", "dur": 30, "rating": 4.6, "reviews": 393, "area": "20 W 43rd St, New York, NY 10036", "note": "Hanna note: SUPER CUTE COFFEE/NATCHA. Rated 4.6 and close to a planned day."},
+{"id": "gbeastbutterfliestimessquare", "name": "Beast & Butterflies Times Square", "tier": 3, "kind": "see", "dur": 30, "rating": 4.3, "reviews": 554, "area": "226 W 52nd St, New York, NY 10019", "note": "Hanna note: ROOFTOP PICS. Rooftop bar. Photo stop at best."},
+{"id": "gktownstudio32", "name": "K TOWN STUDIO 32", "tier": 1, "kind": "shop", "dur": 30, "rating": 4.9, "reviews": 584, "area": "28 W 32nd St 5th fl, New York, NY 10001", "note": "Hanna note: JUMBO PHOTOSTRIP. Rated 4.9 and close to a planned day."},
+{"id": "gkoreatown", "name": "Koreatown", "tier": 2, "kind": "see", "dur": 30, "rating": 4.4, "reviews": 5, "area": "New York, NY 10001", "note": "Hanna note: KOREATOWNN. Good if you are already nearby."},
+{"id": "gchelseamarket", "name": "Chelsea Market", "tier": 1, "kind": "shop", "dur": 60, "rating": 4.6, "reviews": 52900, "area": "75 9th Ave, New York, NY 10011", "note": "Hanna note: Cute market. Rated 4.6 and close to a planned day."},
+{"id": "gunionsquare", "name": "Union Square", "tier": 1, "kind": "see", "dur": 30, "rating": 5, "reviews": 9, "area": "New York, NY 10003", "note": "On the planned route and worth the stop."},
+{"id": "goscarwilde", "name": "Oscar Wilde", "tier": 3, "kind": "see", "dur": 30, "rating": 4.3, "reviews": 6660, "area": "45 W 27th St, New York, NY 10001", "note": "Hanna note: Pretty decor. Bar/restaurant, pretty decor but not a family stop."},
+{"id": "glibertybagelsnohosoho", "name": "Liberty Bagels NoHo SoHo", "tier": 1, "kind": "food", "dur": 30, "rating": 4.8, "reviews": 277, "area": "650 Broadway, New York, NY 10012", "note": "Hanna note: BAGEL. Rated 4.8 and close to a planned day."},
+{"id": "gwashingtonmews", "name": "Washington Mews", "tier": 1, "kind": "see", "dur": 30, "rating": 4.7, "reviews": 69, "area": "New York, NY 10003", "note": "Hanna note: PICS. Rated 4.7 and close to a planned day."},
+{"id": "gyubusoho", "name": "YUBU SoHo", "tier": 2, "kind": "food", "dur": 75, "rating": 4.6, "reviews": 601, "area": "46 Grand St, New York, NY 10013", "note": "Hanna note: YUBU. Good if you are already nearby."},
+{"id": "g12matcha", "name": "12 Matcha", "tier": 2, "kind": "food", "dur": 30, "rating": 4.5, "reviews": 927, "area": "54 Bond St, New York, NY 10012", "note": "Hanna note: GREENEST MATCHA. Good if you are already nearby."},
+{"id": "gchoji", "name": "CHOJI", "tier": 2, "kind": "see", "dur": 30, "rating": 4.5, "reviews": 176, "area": "46 E 8th St, New York, NY 10003", "note": "Hanna note: Cute matcha. Good if you are already nearby."},
+{"id": "ganmeahnmay", "name": "an.mé /ahn-may/", "tier": 2, "kind": "shop", "dur": 30, "rating": 4.4, "reviews": 114, "area": "249 Bleecker St, New York, NY 10014", "note": "Hanna note: SMISKI STORE. Good if you are already nearby."},
+{"id": "gmatcha116", "name": "Matcha 116", "tier": 2, "kind": "food", "dur": 30, "rating": 4.3, "reviews": 174, "area": "116 MacDougal St, New York, NY 10012", "note": "Good if you are already nearby.", "isNew": true},
+{"id": "glittlecupcakebakeshop", "name": "Little Cupcake Bakeshop", "tier": 2, "kind": "food", "dur": 30, "rating": 4.2, "reviews": 1890, "area": "30 Prince St, New York, NY 10012", "note": "Hanna note: tatbilb cafe. Good if you are already nearby."},
+{"id": "gmemento", "name": "Memento", "tier": 2, "kind": "shop", "dur": 30, "rating": 4.1, "reviews": 69, "area": "169 W 10th St, New York, NY 10014", "note": "Hanna note: Photobooth cheetah bg. Good if you are already nearby."},
+{"id": "grokcoffeeandteawestvillage", "name": "rōk Coffee and Tea - West Village", "tier": 2, "kind": "food", "dur": 30, "rating": 4, "reviews": 136, "area": "156 7th Ave S, New York, NY 10014", "note": "Good if you are already nearby.", "isNew": true},
+{"id": "gelectricladystudios", "name": "Electric Lady Studios", "tier": 3, "kind": "see", "dur": 30, "rating": 4.6, "reviews": 214, "area": "52 W 8th St, New York, NY 10011", "note": "Hanna note: Music pilgrimage. Exterior only, no tours. Quick photo if passing."},
+{"id": "gsweetiescandynyc", "name": "Sweetie's Candy NYC", "tier": 1, "kind": "shop", "dur": 30, "rating": 5, "reviews": 221, "area": "93 1st Ave Ground Floor, New York, NY 10003", "note": "Hanna note: RETRO PHOTOBOOTH UNIQUE. Rated 5.0 and close to a planned day."},
+{"id": "gautophotophotoboothgallerymu", "name": "AUTOPHOTO | Photobooth Gallery & Museum", "tier": 2, "kind": "shop", "dur": 30, "rating": 4.9, "reviews": 2020, "area": "121 Orchard St, New York, NY 10002", "note": "Hanna note: VNTG PHOTOBOOTH MUSEUM. Good if you are already nearby."},
+{"id": "gmatchalab", "name": "matcha lab", "tier": 2, "kind": "food", "dur": 30, "rating": 4.6, "reviews": 120, "area": "164 Ludlow St, New York, NY 10002", "note": "Hanna note: CAT MATCHA 19-33. Good if you are already nearby."},
+{"id": "gdialoguecoffeeflowers", "name": "Dialogue Coffee & Flowers", "tier": 2, "kind": "food", "dur": 30, "rating": 4.5, "reviews": 345, "area": "188 Allen St, New York, NY 10002", "note": "Hanna note: Cute coffee. Good if you are already nearby."},
+{"id": "goldfriendphotobooth", "name": "Old Friend Photobooth", "tier": 2, "kind": "shop", "dur": 30, "rating": 4.4, "reviews": 436, "area": "145 Allen St, New York, NY 10002", "note": "Hanna note: Vintage photobooth. Good if you are already nearby."},
+{"id": "gfreemanalley", "name": "Freeman Alley", "tier": 2, "kind": "see", "dur": 30, "area": "New York, NY 10002", "note": "Hanna note: PICS. Good if you are already nearby."},
+{"id": "gmatcha108", "name": "Matcha 108", "tier": 2, "kind": "food", "dur": 30, "rating": 4.7, "reviews": 244, "area": "108 Madison St, New York, NY 10002", "note": "Hanna note: GREENEST MATCHA. About 3.0 miles from the hotel. Add only if a day goes that way."},
+{"id": "gmeilaiwah", "name": "Mei Lai Wah", "tier": 2, "kind": "food", "dur": 75, "rating": 4.4, "reviews": 4340, "area": "41 Mott St, New York, NY 10013", "note": "Hanna note: Get pineapple pork bun. Good if you are already nearby."},
+{"id": "glittleitaly", "name": "Little Italy", "tier": 2, "kind": "see", "dur": 30, "rating": 4.3, "reviews": 19, "area": "New York, NY 10013", "note": "Hanna note: LITTLE ITALYYYYY. Good if you are already nearby."},
+{"id": "gmiffystatue", "name": "Miffy Statue", "tier": 2, "kind": "see", "dur": 30, "rating": 5, "reviews": 47, "area": "17 State St, New York, NY 10004", "note": "Hanna note: MIFFY STATUE. About 3.9 miles from the hotel. Add only if a day goes that way."},
+{"id": "gapollobagels", "name": "Apollo Bagels", "tier": 2, "kind": "food", "dur": 30, "rating": 4.7, "reviews": 96, "area": "121 Reade St, New York, NY 10013", "note": "Hanna note: BAGEL. Good if you are already nearby."},
+{"id": "gstaplestreetskybridge", "name": "Staple Street Skybridge", "tier": 2, "kind": "see", "dur": 30, "rating": 4.4, "reviews": 344, "area": "9 Jay St, New York, NY 10013", "note": "Hanna note: PICS. Good if you are already nearby."},
+{"id": "gprintempsnewyork", "name": "Printemps New York", "tier": 2, "kind": "shop", "dur": 60, "rating": 4.3, "reviews": 416, "area": "60 Broadway, New York, NY 10005", "note": "Hanna note: PICS. About 3.6 miles from the hotel. Add only if a day goes that way."},
+{"id": "gstatenislandferry", "name": "Staten Island Ferry", "tier": 3, "kind": "see", "dur": 30, "rating": 4.7, "reviews": 15, "area": "Downtown (Tribeca / FiDi)", "note": "About 6.4 miles from the hotel. Needs its own trip."},
+{"id": "gdumbo", "name": "Dumbo", "tier": 1, "kind": "see", "dur": 30, "rating": 4.8, "reviews": 26, "area": "Brooklyn, NY 11201", "note": "Hanna note: PICS. On the planned route and worth the stop."},
+{"id": "gwashingtonst", "name": "Washington St", "tier": 1, "kind": "see", "dur": 30, "rating": 4.8, "reviews": 325, "area": "Brooklyn, NY 11201", "note": "Hanna note: PICS. On the planned route and worth the stop."},
+{"id": "gtimeoutmarketnewyork", "name": "Time Out Market New York", "tier": 2, "kind": "shop", "dur": 60, "rating": 4.5, "reviews": 8900, "area": "55 Water St, Brooklyn, NY 11201", "note": "Hanna note: ROOFTOP PICS. About 3.6 miles from the hotel. Add only if a day goes that way."},
+{"id": "gfriendsnyc", "name": "Friends NYC", "tier": 3, "kind": "see", "dur": 30, "rating": 4.3, "reviews": 310, "area": "56 Bogart St, Brooklyn, NY 11206", "note": "Hanna note: CUTE TRINKET SHOP. Deep in Brooklyn (Bushwick). Long detour."}
 ];
 /* Part of town for every place: [group, label shown next to the rating].
    Groups run roughly north to south so nearby places sit together. */
@@ -476,7 +521,52 @@ var HOODS={
  ghostbusters:["Downtown","Downtown · Tribeca"],
  plaza:["Uptown / Central Park","Uptown · Central Park South"],
  barpisellino:["SoHo / Village","Greenwich Village"],
- hamiltongrange:["Uptown / Central Park","Uptown · Harlem"]
+ hamiltongrange:["Uptown / Central Park","Uptown · Harlem"],
+ gbowbridge:["Uptown / Central Park","Uptown / Central Park"],
+ gcolumbuscircle:["Uptown / Central Park","Uptown / Central Park"],
+ gsalon94:["Uptown / Central Park","Uptown / Central Park"],
+ gthemorganlibrarymuseum:["Midtown","Midtown / Fifth Avenue"],
+ g53rdstreetlibrary:["Midtown","Midtown / Fifth Avenue"],
+ gcartierfifthavenuemansion:["Midtown","Midtown / Fifth Avenue"],
+ gcornerstonetavern:["Midtown","Midtown / Fifth Avenue"],
+ gyummycheesepasta:["Midtown","Times Square / Bryant Park"],
+ gkinokuniyanewyork:["Midtown","Times Square / Bryant Park"],
+ gbunnybrocoffee:["Midtown","Times Square / Bryant Park"],
+ gbeastbutterfliestimessquare:["Midtown","Times Square / Bryant Park"],
+ gktownstudio32:["Midtown","Koreatown / Herald Square"],
+ gkoreatown:["Midtown","Koreatown / Herald Square"],
+ gchelseamarket:["Midtown","Hudson Yards / Chelsea"],
+ gunionsquare:["Flatiron / Union Square","Flatiron / Union Square"],
+ goscarwilde:["Flatiron / Union Square","Flatiron / Union Square"],
+ glibertybagelsnohosoho:["SoHo / Village","Greenwich Village / SoHo"],
+ gwashingtonmews:["SoHo / Village","Greenwich Village / SoHo"],
+ gyubusoho:["SoHo / Village","Greenwich Village / SoHo"],
+ g12matcha:["SoHo / Village","Greenwich Village / SoHo"],
+ gchoji:["SoHo / Village","Greenwich Village / SoHo"],
+ ganmeahnmay:["SoHo / Village","Greenwich Village / SoHo"],
+ gmatcha116:["SoHo / Village","Greenwich Village / SoHo"],
+ glittlecupcakebakeshop:["SoHo / Village","Greenwich Village / SoHo"],
+ gmemento:["SoHo / Village","Greenwich Village / SoHo"],
+ grokcoffeeandteawestvillage:["SoHo / Village","Greenwich Village / SoHo"],
+ gelectricladystudios:["SoHo / Village","Greenwich Village / SoHo"],
+ gsweetiescandynyc:["East Village","East Village / Lower East Side"],
+ gautophotophotoboothgallerymu:["East Village","East Village / Lower East Side"],
+ gmatchalab:["East Village","East Village / Lower East Side"],
+ gdialoguecoffeeflowers:["East Village","East Village / Lower East Side"],
+ goldfriendphotobooth:["East Village","East Village / Lower East Side"],
+ gfreemanalley:["East Village","East Village / Lower East Side"],
+ gmatcha108:["Chinatown","Chinatown / Little Italy"],
+ gmeilaiwah:["Chinatown","Chinatown / Little Italy"],
+ glittleitaly:["Chinatown","Chinatown / Little Italy"],
+ gmiffystatue:["Downtown","Downtown (Tribeca / FiDi)"],
+ gapollobagels:["Downtown","Downtown (Tribeca / FiDi)"],
+ gstaplestreetskybridge:["Downtown","Downtown (Tribeca / FiDi)"],
+ gprintempsnewyork:["Downtown","Downtown (Tribeca / FiDi)"],
+ gstatenislandferry:["Downtown","Downtown (Tribeca / FiDi)"],
+ gdumbo:["Brooklyn","Brooklyn / DUMBO"],
+ gwashingtonst:["Brooklyn","Brooklyn / DUMBO"],
+ gtimeoutmarketnewyork:["Brooklyn","Brooklyn / DUMBO"],
+ gfriendsnyc:["Brooklyn","Brooklyn (farther out)"]
 };
 PLACES.forEach(function(p){var h=HOODS[p.id];if(h){p.zone=h[0];p.hood=h[1];}});
 var placeById={}; PLACES.forEach(function(p){placeById[p.id]=p});
@@ -991,7 +1081,7 @@ refreshBtn.addEventListener("click",function(){
     var when=now.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
     meta.innerHTML="<strong>Checked at "+when+":</strong> Google blocks this page from reading "+
       "Hanna's shared list directly, so new saves cannot pull in on their own. This planner holds "+
-      PLACES.length+" places from the Dec 19, 2026 snapshot. Open Hanna's list below to compare. "+
+      PLACES.length+" places from the Dec 20, 2026 snapshot. Open Hanna's list below to compare. "+
       "Spot a new save? Add it below with its rating and section, and it will appear marked "+
       "<strong>NEW</strong>, ready to drag onto the calendar. Nothing on the calendar was moved.";
     document.getElementById("newPlaceBox").classList.add("show");
