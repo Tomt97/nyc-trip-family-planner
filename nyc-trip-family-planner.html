@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>NYC Trip Family Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2ee; --panel:#ffffff; --panel2:#f4f7f4; --ink:#1c2a21; --muted:#5d6f63;
+  --line:#d8e0d8; --line-soft:#e7ede7; --hour-px:144px; /* keep in sync with HOURPX in the script */
+  --green:#14532d; --green2:#1e6b3c; --red:#b42318; --gold:#f5c542;
+  --gold-ink:#4a3600; --ev:#dcefe0; --ev-line:#9dc7a8; --food:#fde8e0; --food-line:#f0b49c;
+  --shop:#e3e9fb; --shop-line:#a9bce8; --open:#ffffff; --warn:#b42318;
+  --shadow:0 1px 3px rgba(20,50,30,.12),0 4px 14px rgba(20,50,30,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1712; --panel:#17241b; --panel2:#1c2c21; --ink:#e8f0e9; --muted:#a3b8a8;
+    --line:#2c4033; --line-soft:#223529; --green:#7fc98f; --green2:#5cb878; --red:#ff8a7a; --gold:#e8b93a; --gold-ink:#2a1f00;
+    --ev:#1f3a28; --ev-line:#3d6b4c; --food:#3d2a20; --food-line:#7a523c; --shop:#232f4a; --shop-line:#43588a;
+    --open:#17241b; --warn:#ff8a7a; --shadow:0 1px 3px rgba(0,0,0,.4); }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Libre Franklin",-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.4;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button{font:inherit;cursor:pointer;min-height:36px}
+h1,h2,h3{font-family:"Newsreader",Georgia,serif;margin:0}
+/* compact title bar, about half its former height: title + note left, actions right */
+.topbar{background:var(--green);color:#fff;padding:8px 18px;display:grid;
+  grid-template-columns:minmax(0,1fr) auto;column-gap:18px;align-items:center}
+@media (prefers-color-scheme: dark){.topbar{background:#12331e;color:#e8f0e9}}
+.topbar h1{font-size:21px;line-height:1.15;grid-column:1}
+.topbar p{margin:2px 0 0;font-size:12.5px;line-height:1.35;opacity:.92;grid-column:1}
+.top-actions{display:flex;flex-wrap:wrap;gap:6px;grid-column:2;grid-row:1/3;justify-content:flex-end}
+.top-actions button,.top-actions a{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.45);
+  border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;min-height:32px}
+.top-actions button:hover,.top-actions a:hover{background:rgba(255,255,255,.26)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:9px 18px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);display:inline-block}
+.sw.lock{background:var(--gold)} .sw.see{background:var(--ev)} .sw.eat{background:var(--food)} .sw.shop{background:var(--shop)}
+.sw.open{background:var(--open);border-style:dashed}
+#warnbar{display:none;background:#fdecea;color:#7a1a12;padding:8px 18px;font-size:13.5px;font-weight:600;border-bottom:1px solid #f3c2bb}
+@media (prefers-color-scheme: dark){#warnbar{background:#3d1f1a;color:#ffb4a6;border-color:#6b352c}}
+/* calendar : saved places = 7 : 2, so the right side is 2/3 of its former 1/3 share */
+.layout{display:grid;grid-template-columns:minmax(0,7fr) minmax(240px,2fr);gap:14px;padding:14px;align-items:start;max-width:1680px;margin:0 auto}
+@media (max-width:900px){.layout{grid-template-columns:1fr;padding:10px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:20px}
+.panel-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+/* calendar */
+.cal-scroll{overflow:auto;max-height:calc(100vh - 150px);min-height:480px;position:relative}
+@media (max-width:900px){.cal-scroll{max-height:72vh}}
+.cal{display:grid;grid-template-columns:64px repeat(6,minmax(0,1fr))}
+.day-head{position:sticky;top:0;z-index:5;background:var(--panel2);border-bottom:2px solid var(--line);
+  border-left:1px solid var(--line);padding:8px 8px 7px;text-align:center}
+.day-head .dow{font-weight:800;font-size:14px}
+.day-head .temp{font-size:11.5px;font-weight:700;color:var(--ink);margin-top:2px;line-height:1.3}
+.day-head .wx{font-size:11.5px;color:var(--muted);margin-top:1px}
+.gutter-head{position:sticky;top:0;left:0;z-index:6;background:var(--panel2);border-bottom:2px solid var(--line)}
+.gutter{position:sticky;left:0;z-index:4;background:var(--panel)}
+/* one gutter row per 30 minutes, so every half hour is labeled: 8:30 AM, 9 AM, 9:30 AM */
+.gutter .hr{height:calc(var(--hour-px)/2);position:relative}
+.gutter .hr span{position:absolute;top:-8px;right:8px;font-size:11.5px;color:var(--ink);font-weight:700;white-space:nowrap}
+.gutter .hr.half span{font-size:11px;color:var(--muted);font-weight:600}
+.gutter .hr span.end{top:auto;bottom:2px}
+.gutter .hr:first-child span{top:2px}
+.day-col{position:relative;border-left:1px solid var(--line);
+  background-image:
+    repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hour-px) - 1px),var(--line) calc(var(--hour-px) - 1px),var(--line) var(--hour-px)),
+    repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hour-px)/2 - 1px),var(--line-soft) calc(var(--hour-px)/2 - 1px),var(--line-soft) calc(var(--hour-px)/2))}
+.day-col.drop-ok{background-color:rgba(30,107,60,.10)}
+.day-foot{position:sticky;bottom:0;z-index:5;background:var(--panel2);border-top:2px solid var(--line);
+  border-left:1px solid var(--line);padding:8px 7px;display:flex;flex-direction:column;gap:6px}
+.gutter-foot{position:sticky;bottom:0;left:0;z-index:6;background:var(--panel2);border-top:2px solid var(--line)}
+.route-btn{display:block;text-align:center;background:var(--green2);color:#fff;text-decoration:none;font-weight:700;
+  font-size:12.5px;border-radius:8px;padding:9px 6px;min-height:38px;line-height:1.25}
+.route-btn:hover{filter:brightness(1.12)}
+.day-foot .stops{font-size:11px;color:var(--muted);text-align:center}
+.ev{position:absolute;border-radius:8px;padding:5px 7px 4px;font-size:12px;line-height:1.2;overflow:hidden;
+  border:1px solid var(--ev-line);background:var(--ev);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ev b{display:block;font-size:12.5px;line-height:1.2}
+.ev .t{display:block;opacity:.75;font-size:11px;font-weight:700;margin-bottom:1px;white-space:nowrap}
+.ev.has-badge{padding-right:22px}
+/* under 30 minutes the time runs inline with the title, so no line is wasted and nothing is cut off */
+.ev.compact{padding-top:2px;padding-bottom:1px;line-height:1.15}
+.ev.compact .t{display:inline;margin:0 5px 0 0}
+.ev.compact b{display:inline;font-size:12px}
+.ev.food{background:var(--food);border-color:var(--food-line)}
+.ev.shop{background:var(--shop);border-color:var(--shop-line)}
+.ev.locked{background:var(--gold);border-color:#c79a1d;color:var(--gold-ink);cursor:pointer}
+.ev.open-ev{background:var(--open);border:1.5px dashed var(--muted);color:var(--muted)}
+.ev.overlap{outline:2px solid var(--warn);outline-offset:-1px}
+.ev .badge{position:absolute;top:3px;right:5px;font-size:11px}
+.ev.dragging{opacity:.35}
+.ghost{position:fixed;z-index:60;pointer-events:none;border-radius:8px;padding:5px 9px;font-size:12.5px;font-weight:700;
+  background:var(--green2);color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.3);max-width:230px}
+/* sidebar */
+.side-scroll{overflow:auto;max-height:calc(100vh - 150px);padding:10px 12px 16px}
+@media (max-width:900px){.side-scroll{max-height:none;overflow:visible}}
+.refresh-box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.refresh-box .refresh-title{font-weight:800;font-size:14px;margin-bottom:8px}
+#refreshBtn{width:100%;background:var(--green2);color:#fff;border:0;border-radius:9px;font-weight:700;
+  padding:10px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+#refreshBtn:hover:not(:disabled){filter:brightness(1.12)}
+#refreshBtn:disabled{opacity:.75;cursor:wait}
+#refreshBtn svg{width:17px;height:17px;flex:none}
+#refreshBtn.checking svg{animation:refresh-spin .8s linear infinite}
+@keyframes refresh-spin{to{transform:rotate(360deg)}}
+.refresh-box .meta{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
+.refresh-box .meta strong{color:var(--ink)}
+.refresh-open{display:block;text-align:center;margin-top:9px;padding:9px;border:1px solid var(--line);
+  border-radius:9px;background:var(--panel);color:var(--green2);font-weight:700;text-decoration:none;font-size:13.5px}
+.refresh-open:hover{border-color:var(--green2)}
+.new-place{display:none;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
+.new-place.show{display:block}
+.new-place label{display:block;font-size:12.5px;font-weight:700;margin-bottom:6px}
+.new-place-row{display:flex;gap:7px;flex-wrap:wrap}
+.new-place input{flex:1 1 160px;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+  background:var(--panel);color:var(--ink);font:inherit;min-height:40px}
+.new-place select{flex:0 1 auto;padding:9px;border:1px solid var(--line);border-radius:9px;
+  background:var(--panel);color:var(--ink);font:inherit;min-height:40px}
+.new-place button{background:var(--green2);color:#fff;border:0;border-radius:9px;font-weight:700;padding:8px 14px}
+.tag.new{background:var(--red);border-color:var(--red);color:#fff}
+@media (prefers-color-scheme: dark){.tag.new{background:#8f2b20;border-color:#c25447;color:#ffe9e5}}
+.tier{margin:14px 2px 7px}
+.tier h3{font-size:17px}
+.tier p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+.card{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:9px 10px;margin-bottom:7px;cursor:grab;user-select:none;-webkit-user-select:none}
+.card:hover{border-color:var(--green2)}
+.card.placed{opacity:.55;background:var(--panel2)}
+.card.placed:hover{opacity:.85}
+.card.placed b{color:var(--muted)}
+.card .grip{color:var(--muted);font-size:16px;line-height:1.2;padding:8px 4px;margin:-6px -2px;touch-action:none;cursor:grab}
+.card .body{flex:1 1 150px;min-width:0}
+.card b{font-size:14px}
+.card .sub{font-size:12px;color:var(--muted);margin-top:1px}
+.card .tags{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--panel2);border:1px solid var(--line)}
+.tag.on{background:var(--green2);border-color:var(--green2);color:#fff}
+.tag.star{background:#fff4d6;border-color:#ecd28a;color:#6b5200}
+.tag.hood{background:#dcefe0;border-color:#9dc7a8;color:#14532d}
+.tag.tier-tag{background:var(--panel2);color:var(--muted)}
+@media (prefers-color-scheme: dark){.tag.star{background:#3a2f10;color:#f0d488;border-color:#6b5a1e}
+.tag.hood{background:#1f3a28;border-color:#3d6b4c;color:#a8dcb4}}
+.card .add{flex:none;margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;font-weight:700;
+  padding:6px 10px;font-size:13px;color:var(--ink)}
+.card .add:hover{background:var(--ev)}
+.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);
+  color:var(--ink);font:inherit;font-size:14px;min-height:40px}
+.addown{display:flex;gap:7px;margin-top:14px}
+.addown input{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit;min-height:40px}
+.addown button{background:var(--green2);color:#fff;border:0;border-radius:9px;font-weight:700;padding:8px 14px}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(10,25,15,.55);z-index:80;display:none;align-items:flex-end;justify-content:center}
+.overlay.show{display:flex}
+.sheet{background:var(--panel);color:var(--ink);width:min(520px,100%);max-height:92vh;overflow:auto;
+  border-radius:16px 16px 0 0;padding:18px 18px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media (min-width:640px){.overlay{align-items:center}.sheet{border-radius:16px}}
+.sheet h3{font-size:21px;padding-right:36px}
+.sheet .note{color:var(--muted);font-size:13.5px;margin:5px 0 0}
+.sheet label{display:block;font-size:12.5px;font-weight:700;margin:14px 0 5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sheet select,.sheet input[type=time],.sheet input[type=text]{width:100%;padding:10px;border:1px solid var(--line);
+  border-radius:9px;background:var(--panel);color:var(--ink);font:inherit;min-height:42px}
+.durs{display:flex;flex-wrap:wrap;gap:6px}
+.durs button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:700}
+.durs button.sel{background:var(--green2);color:#fff;border-color:var(--green2)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.btn{border-radius:9px;padding:10px 16px;font-weight:700;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+.btn.primary{background:var(--green2);color:#fff;border-color:var(--green2)}
+.btn.danger{background:transparent;color:var(--red);border-color:var(--red)}
+.lock-note{background:#fff4d6;border:1px solid #ecd28a;color:#5c4700;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-top:12px}
+@media (prefers-color-scheme: dark){.lock-note{background:#3a2f10;color:#f0d488;border-color:#6b5a1e}}
+.x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:22px;color:var(--muted);width:40px;height:40px}
+.sheet-wrap{position:relative;width:min(520px,100%)}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;z-index:90;
+  opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.foot{padding:4px 18px 26px;color:var(--muted);font-size:12.5px;max-width:1680px;margin:0 auto}
+
+/* iPad landscape and smaller laptops: keep calendar + places side by side */
+@media (min-width:901px) and (max-width:1180px){
+  /* same 2/3 reduction applied to the former 1.85 : 1 split */
+  .layout{grid-template-columns:minmax(0,3.28fr) minmax(215px,1fr);gap:10px;padding:10px}
+  .cal{grid-template-columns:60px repeat(6,minmax(0,1fr))}
+  .gutter .hr span{font-size:10.5px;right:6px}
+  .gutter .hr.half span{font-size:10px}
+  .ev{font-size:11px;padding:4px 5px 3px}
+  .ev.has-badge{padding-right:20px}
+  .ev b{font-size:11.5px}
+  .ev .t{font-size:10px}
+  .day-head .dow{font-size:12.5px}
+  .day-head .temp{font-size:10.5px}
+  .day-head .wx{font-size:10.5px}
+  .route-btn{font-size:11.5px;padding:8px 4px}
+  .topbar h1{font-size:20px}
+}
+/* iPad portrait: calendar full width on top, places in two columns below */
+@media (min-width:700px) and (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  #cards{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  #cards .tier{grid-column:1/-1;margin-top:10px}
+  #cards .card{margin-bottom:0}
+  .cal-scroll{max-height:66vh}
+}
+/* sort control */
+.sort-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 2px;font-size:12.5px;color:var(--muted);font-weight:700}
+.sort-row button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:5px 12px;font-weight:700;font-size:12.5px;min-height:32px}
+.sort-row button.sel{background:var(--green2);color:#fff;border-color:var(--green2)}
+.new-place input[type=number]{flex:0 1 118px}
+/* phone: one day at a time, chosen with the day tabs, so the plan stays readable */
+.day-tabs{display:none}
+@media (max-width:900px){
+  .topbar{grid-template-columns:1fr}
+  .top-actions{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:6px}
+}
+@media (max-width:699px){
+  .topbar{padding:8px 14px}
+  .topbar h1{font-size:18px}
+  .topbar p{font-size:12px}
+  .top-actions button,.top-actions a{font-size:12px;padding:4px 10px;min-height:30px}
+  .layout{grid-template-columns:1fr;padding:8px;gap:10px}
+  .legend{padding:8px 14px}
+  .day-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:10px}
+  .day-tabs button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:9px;padding:7px 2px;font-weight:700;font-size:12.5px;line-height:1.2;min-height:40px}
+  .day-tabs button.active{background:var(--green2);color:#fff;border-color:var(--green2)}
+  .cal{grid-template-columns:60px minmax(0,1fr)}
+  .gutter .hr span{font-size:11px;right:7px}
+  .gutter .hr.half span{font-size:10.5px}
+  .cal .day-head,.cal .day-col,.cal .day-foot{display:none}
+  .cal .day-head.sel,.cal .day-col.sel{display:block}
+  .cal .day-foot.sel{display:flex}
+  .cal-scroll{max-height:72vh;min-height:420px}
+  .ev{font-size:13px;padding:6px 9px 5px}
+  .ev.has-badge{padding-right:24px}
+  .ev.compact{padding-top:4px;padding-bottom:3px}
+  .ev.compact b{font-size:13px}
+  .ev b{font-size:13.5px}
+  .ev .t{font-size:12px}
+  .route-btn{font-size:13.5px;padding:11px 8px}
+  .card .add{padding:8px 14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <h1>New York Christmas, Dec 21 to 26</h1>
+  <p>Family planner. Drag saved places onto the calendar; tap a block to adjust. Yellow = booked and locked. Green day buttons open the route in Google Maps.</p>
+  <div class="top-actions">
+    <button id="copyBtn" type="button">Copy schedule to share</button>
+    <button id="resetBtn" type="button">Reset to suggested plan</button>
+    <a href="https://maps.app.goo.gl/b6Zy1LgwUkKNRP8RA?g_st=i" target="_blank" rel="noopener">Open Hanna's Google Maps list</a>
+  </div>
+</header>
+<div class="legend">
+  <span><i class="sw lock"></i> Booked, locked (Tommy only)</span>
+  <span><i class="sw see"></i> Sightseeing</span>
+  <span><i class="sw eat"></i> Food and drink</span>
+  <span><i class="sw shop"></i> Shops and markets</span>
+  <span><i class="sw open"></i> Open time</span>
+  <span>Red outline = overlap</span>
+</div>
+<div id="warnbar" role="status"></div>
+
+
+<main class="layout">
+  <section class="panel" aria-label="Trip calendar">
+    <div class="panel-head">
+      <h2>Calendar</h2>
+      <p>3 AM to midnight so the flights fit, with time labels every 30 minutes down the side (8:30 AM, 9 AM, 9:30 AM, and so on) and each block tall enough to read in full. Monday morning blocks are Houston (Central) time, the rest of the trip is New York (Eastern) time, and Saturday night flights switch back to Central. Flights are the yellow blocks on Mon Dec 21 and Sat Dec 26; tap one for seats, layovers, parking, and leave times. Prefilled with the Dec 19 rain-swap plan: downtown Tuesday, indoor Midtown Thursday.</p>
+      <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Choose a day to view"></div>
+    </div>
+    <div class="cal-scroll" id="calScroll">
+      <div class="cal" id="cal"></div>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="Saved places">
+    <div class="panel-head">
+      <h2>Hanna's saved places</h2>
+      <p id="placesCount">All 42 places from the NYC Christmas Google Maps list, sorted into Highly recommended, Good if nearby, and Lower priority. Google rating and part of town on every card. Tap By area to group Midtown, Chinatown, Uptown, and the rest together.</p>
+    </div>
+    <div class="side-scroll" id="sideScroll">
+      <div class="refresh-box">
+        <div class="refresh-title">New saves on Google Maps?</div>
+        <button id="refreshBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span id="refreshLabel">Check for new saves and add them</span>
+        </button>
+        <div class="meta" id="refreshMeta" aria-live="polite"><strong>Last checked Dec 19, 2026:</strong> 42 places, all shown below with Google ratings checked that day. Refreshing never moves anything already on the calendar.</div>
+        <a class="refresh-open" href="https://maps.app.goo.gl/b6Zy1LgwUkKNRP8RA?g_st=i" target="_blank" rel="noopener">Open Hanna's list in Google Maps</a>
+        <div class="new-place" id="newPlaceBox">
+          <label for="newPlaceName">Spot a new save in the list? Add it here and it will be marked NEW.</label>
+          <div class="new-place-row">
+            <input id="newPlaceName" type="text" placeholder="New place name" autocomplete="off">
+            <input id="newPlaceRating" type="number" min="1" max="5" step="0.1" placeholder="★ rating" aria-label="Google rating, optional">
+            <select id="newPlaceTier" aria-label="Which section">
+              <option value="1">Highly recommended</option>
+              <option value="2" selected>Good if nearby</option>
+              <option value="3">Lower priority</option>
+            </select>
+            <select id="newPlaceZone" aria-label="Part of town">
+              <option value="Midtown" selected>Midtown</option>
+              <option value="Uptown / Central Park">Uptown / Central Park</option>
+              <option value="Flatiron / Union Square">Flatiron / Union Square</option>
+              <option value="SoHo / Village">SoHo / Village</option>
+              <option value="East Village">East Village</option>
+              <option value="Chinatown">Chinatown</option>
+              <option value="Downtown">Downtown</option>
+              <option value="Brooklyn">Brooklyn</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="newPlaceDur" aria-label="Default stay time">
+              <option value="30" selected>30 min</option>
+              <option value="45">45 min</option>
+              <option value="60">1 hour</option>
+              <option value="90">1 hr 30 min</option>
+            </select>
+            <button id="newPlaceBtn" type="button">Add as NEW</button>
+          </div>
+        </div>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search saved places" aria-label="Search saved places">
+      <div class="sort-row"><span>Group places:</span>
+        <button type="button" id="sortFit" class="sel">Trip fit</button>
+        <button type="button" id="sortArea">By area</button>
+        <button type="button" id="sortRating">Highest rated</button>
+        <button type="button" id="hidePlaced" aria-pressed="false">Hide added</button>
+      </div>
+      <div id="cards"></div>
+      <div class="addown">
+        <input id="ownName" type="text" placeholder="Add your own idea" aria-label="Add your own idea">
+        <button id="ownBtn" type="button">Add</button>
+      </div>
+    </div>
+  </aside>
+</main>
+<p class="foot">Temperatures in the day headers are New York City high/low with the daytime feels-like, from the weather.com forecast checked Dec 19 evening. It will shift before the trip, so recheck closer to Dec 21. This family copy does not sync: changes stay on your screen, so copy the schedule and send it to Tommy to make picks final. Hotel: Hampton Inn Manhattan/Times Square Central, 220 W 41st St.</p>
+
+<div class="overlay" id="overlay">
+  <div class="sheet-wrap">
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+/* Temperatures are New York City, weather.com forecast checked Dec 19, 2026
+   evening: high/low, with the daytime feels-like weather.com lists. */
+var DAYS=[
+ {dow:"Mon Dec 21",short:"Mon 21",temp:"NYC 53°/37° · feels like 38°",wx:"Mostly sunny, dry. Arrival day"},
+ {dow:"Tue Dec 22",short:"Tue 22",temp:"NYC 50°/44° · feels like 35°",wx:"Partly cloudy, dry. Downtown day"},
+ {dow:"Wed Dec 23",short:"Wed 23",temp:"NYC 61°/59° · feels like 48°",wx:"Showers, rain 60% day, 90% night"},
+ {dow:"Thu Dec 24",short:"Thu 24",temp:"NYC 65°/42° · feels like 60°",wx:"Heavy rain 90%, windy. Indoor Midtown"},
+ {dow:"Fri Dec 25",short:"Fri 25",temp:"NYC 45°/37° · feels like 31°",wx:"Partly cloudy, rain 20%. Christmas Day"},
+ {dow:"Sat Dec 26",short:"Sat 26",temp:"NYC 51°/40° · feels like 32°",wx:"Partly cloudy, dry. Fly home"}
+];
+var START=180, END=1440, HOURPX=144; /* 3 AM to midnight. 144px per hour = 72px per 30-minute block,
+  tall enough to read the time and full title. Keep in sync with --hour-px in the CSS. */
+function T(h,m){return h*60+(m||0)}
+function fmt(min){min=((min%1440)+1440)%1440;var h=Math.floor(min/60),m=min%60,ap=h>=12?"PM":"AM";var hh=h%12;if(hh===0)hh=12;
+  return hh+(m?":"+("0"+m).slice(-2):"")+" "+ap}
+function fmtRange(s,d){return fmt(s)+" to "+fmt(s+d)}
+function fmtShortRange(s,d){var e=s+d;
+  var apS=Math.floor(s/60)%24>=12?"PM":"AM", apE=Math.floor(e/60)%24>=12?"PM":"AM";
+  if(apS===apE)return fmt(s).replace(/ [AP]M$/,"")+"–"+fmt(e);
+  return fmt(s)+"–"+fmt(e)}
+function durLabel(d){if(d<60)return d+" min";var h=Math.floor(d/60),m=d%60;return h+" hr"+(m?" "+m+" min":"")}
+function fmtReviews(n){if(!n)return "";if(n>=1000)return (n/1000).toFixed(n>=10000?0:1).replace(/\.0$/,"")+"k";return ""+n}
+function ratingTag(p){if(!p.rating)return "";
+  return '<span class="tag star" title="Google rating, checked Dec 19, 2026">★ '+p.rating.toFixed(1)+
+    (p.reviews?' · '+fmtReviews(p.reviews)+' reviews':'')+'</span>'}
+function hoodTag(p){if(!p.hood)return "";
+  return '<span class="tag hood" title="Part of town">'+escapeHtml(p.hood)+'</span>'}
+
+/* tier: 1 highly recommended, 2 good if nearby, 3 lower priority (out of the way, skipped, or lower-rated). Google ratings checked Dec 19, 2026; review counts where verified that day. */
+var PLACES=[
+{id:"rockefeller",name:"Rockefeller Center and tree",tier:1,kind:"see",dur:30,rating:4.7,area:"Midtown, 48th St side",note:"Tree photos early morning or after 10 PM only. Enter from 48th St."},
+{id:"saks",name:"Saks Fifth Avenue light show",tier:1,kind:"see",dur:60,rating:4.4,reviews:7033,area:"611 Fifth Ave",note:"Light show every 10 min, 5 to 11 PM. Windows too."},
+{id:"bryant",name:"Bryant Park Winter Village",tier:1,kind:"shop",dur:45,rating:4.6,area:"42nd St and Sixth Ave",note:"Tree, holiday shops, rink. Shops open Christmas Day noon to 5."},
+{id:"grandcentral",name:"Grand Central Terminal",tier:1,kind:"see",dur:45,rating:4.6,area:"42nd St and Park Ave",note:"Holiday Train Show, Holiday Fair, lunch inside. Fair last day Dec 24."},
+{id:"macys",name:"Macy's Herald Square",tier:1,kind:"shop",dur:60,rating:4.4,reviews:81940,area:"34th St and Broadway",note:"Windows, Holiday Square, Holiday Lane, wooden escalators. Santaland is booked Tue 2:30 PM."},
+{id:"nypl",name:"NYPL Schwarzman Building",tier:1,kind:"see",dur:45,rating:4.7,area:"Fifth Ave and 42nd St",note:"Lions, Polonsky Exhibition, holiday displays. Closes 1 PM Dec 24, closed Dec 25."},
+{id:"radiocity",name:"Radio City Music Hall",tier:1,kind:"see",dur:15,rating:4.5,area:"1260 Sixth Ave",note:"Marquee photos on the Rockefeller loop."},
+{id:"stpatrick",name:"St. Patrick's Cathedral",tier:1,kind:"see",dur:20,rating:4.8,reviews:42392,area:"Fifth Ave, 50th to 51st St",note:"Free to step inside, right on the Fifth Ave walk."},
+{id:"harrypotter",name:"Harry Potter Store",tier:1,kind:"shop",dur:45,rating:4.7,reviews:10212,area:"935 Broadway, Flatiron",note:"Go at 10 AM opening to dodge the virtual queue. Closed Christmas Day."},
+{id:"trinity",name:"Trinity Church",tier:1,kind:"see",dur:30,rating:4.5,area:"89 Broadway at Wall St",note:"Visitor hours 8:30 AM to 4 PM, security check at the door."},
+{id:"dumbo",name:"DUMBO Manhattan Bridge view",tier:1,kind:"see",dur:30,rating:4.5,area:"Washington St, Brooklyn",note:"After the Brooklyn Bridge sunrise walk. Best early, before crowds."},
+{id:"lotte",name:"Lotte New York Palace",tier:1,kind:"see",dur:25,rating:4.7,area:"455 Madison Ave",note:"Courtyard tree, grand staircase and lobby photos."},
+{id:"lapland",name:"Lapland Store",tier:1,kind:"shop",dur:45,rating:4.6,reviews:29,area:"3 W 57th St",note:"Christmas pop-up, free to browse. Closes 4 PM Dec 24, closed Dec 25."},
+{id:"fao",name:"FAO Schwarz",tier:1,kind:"shop",dur:30,rating:4.6,area:"30 Rockefeller Plaza",note:"Go at the 10 AM opening."},
+{id:"hudsonyards",name:"Hudson Yards and the Vessel",tier:1,kind:"see",dur:60,rating:4.7,reviews:15640,area:"34th St and 11th Ave",note:"Shine Bright lights, free Vessel light show from the plaza every 30 min from 4 PM."},
+{id:"joesbway",name:"Joe's Pizza, Broadway",tier:1,kind:"food",dur:45,rating:4.8,area:"1435 Broadway at 40th St",note:"One block from the hotel. Slices left line, whole pies right."},
+{id:"joes14",name:"Joe's Pizza, 14th St",tier:1,kind:"food",dur:45,rating:4.8,area:"150 E 14th St, Union Square",note:"Lunch right after the Union Square market."},
+{id:"unionsq",name:"Union Square Holiday Market",tier:1,kind:"shop",dur:45,rating:4.4,area:"Union Square, 14th St",note:"Last day is Dec 24, closes about 4 PM. Go before noon that day."},
+{id:"columbus",name:"Columbus Circle Holiday Market",tier:1,kind:"shop",dur:25,rating:4.5,area:"59th St and Broadway",note:"At the Central Park exit. Closes 4 PM Dec 24, closed Dec 25."},
+{id:"glossier",name:"Glossier NYC",tier:1,kind:"shop",dur:25,rating:4.4,reviews:409,area:"72 Spring St, SoHo",note:"Free holiday photobooth. Check Christmas Eve closing time."},
+{id:"gayles",name:"Gayle's Broadway Rose",tier:1,kind:"food",dur:90,rating:4.5,reviews:787,area:"228 W 47th St",note:"Booked Wed Dec 23, 6:45 PM, party of 4. Singing servers. Locked on the calendar."},
+{id:"hampton",name:"Hampton Inn Times Square Central",tier:1,kind:"see",dur:30,rating:4.6,area:"220 W 41st St",note:"Home base. Free breakfast 6 to 10 AM. Check-in Dec 21, out Dec 26 11 AM."},
+{id:"ralphs",name:"Ralph's Coffee",tier:3,kind:"food",dur:30,rating:3.9,reviews:350,area:"Rockefeller Center",note:"Warm-up coffee during the early tree visit. Lower-rated, so it sits in Lower priority. Only if you are already there for tree photos."},
+{id:"mms",name:"M&M'S New York",tier:2,kind:"shop",dur:20,rating:4.4,reviews:42607,area:"1600 Broadway, Times Square",note:"Quick fun stop on the first night stroll."},
+{id:"lv",name:"Louis Vuitton trunk facade",tier:2,kind:"see",dur:15,rating:4.5,area:"1 E 57th St",note:"Flagship wrapped as a stack of LV trunks. Photo stop."},
+{id:"brandyflag",name:"Brandy Melville Flagship",tier:3,kind:"shop",dur:30,rating:3.0,reviews:873,area:"519 Broadway, SoHo",note:"Right by Glossier. Check Christmas Eve hours. Low Google rating, so it sits in Lower priority. Still right by Glossier if Hanna wants it."},
+{id:"brandy5",name:"Brandy Melville Fifth Avenue",tier:3,kind:"shop",dur:30,rating:2.8,reviews:596,area:"61 Fifth Ave",note:"On the walk from Union Square lunch toward Washington Square. Low Google rating, so it sits in Lower priority. Still on the walk if Hanna wants it."},
+{id:"porcelanosa",name:"PORCELANOSA",tier:3,kind:"shop",dur:25,rating:3.9,reviews:105,area:"202 Fifth Ave",note:"Hanna's note: free postcard mailed anywhere in the world through Dec 31. Lower-rated, so it sits in Lower priority. The free postcard is the draw."},
+{id:"heytea",name:"HEYTEA",tier:2,kind:"food",dur:30,rating:4.1,reviews:839,area:"1565 Broadway, Times Square",note:"Norah's note says HEYTEA LAB. Easy add near the hotel."},
+{id:"linefriends",name:"LINE FRIENDS Times Square",tier:2,kind:"shop",dur:25,rating:4.4,reviews:1157,area:"1515 Broadway",note:"Quick Times Square stop, Mon or Sat."},
+{id:"mixue",name:"MIXUE",tier:2,kind:"food",dur:30,rating:4.5,reviews:281,area:"805 8th Ave (also 1271 Broadway)",note:"Soft serve, lemonade, bubble tea. Dessert after Koreatown dinner."},
+{id:"stgeorge",name:"St. George Boulangerie",tier:2,kind:"food",dur:30,rating:4.4,reviews:261,area:"74 7th Ave S, Village",note:"Hanna's note: the Brandy Melville cafe."},
+{id:"banhanhem",name:"Bánh Anh Em",tier:2,kind:"food",dur:30,rating:4.3,reviews:603,area:"99 3rd Ave, East Village",note:"Vietnamese bakery, pastries and coffee. Optional side-step Tue."},
+{id:"shujiao",name:"Shu Jiao Fu Zhou",tier:2,kind:"food",dur:40,rating:4.6,reviews:3427,area:"295 Grand St, Chinatown",note:"Dumpling crawl stop. Pick 2 or 3 of the four spots."},
+{id:"kingdump",name:"King Dumplings",tier:2,kind:"food",dur:40,rating:4.5,reviews:1269,area:"74 Hester St, Chinatown",note:"Dumpling crawl stop."},
+{id:"supertaste",name:"Super Taste",tier:2,kind:"food",dur:40,rating:4.8,area:"26 Eldridge St, Chinatown",note:"Dumpling crawl stop."},
+{id:"northdump",name:"North Dumplings",tier:2,kind:"food",dur:40,rating:4.6,reviews:1029,area:"23 Essex St, Chinatown",note:"Dumpling crawl stop."},
+{id:"hanamichi",name:"Hana Michi",tier:2,kind:"food",dur:75,rating:4.4,area:"28 W 32nd St, Koreatown",note:"Christmas Day dinner option. Verify Dec 25 hours."},
+{id:"ghostbusters",name:"Ghostbusters Headquarters",tier:2,kind:"see",dur:15,rating:4.7,reviews:6254,area:"14 N Moore St, Tribeca",note:"Quick photo stop Fri between Chinatown and the ferry, only if ahead of schedule."},
+{id:"plaza",name:"The Plaza",tier:3,kind:"see",dur:15,rating:4.6,area:"768 Fifth Ave",note:"Tommy skipped this one. Two-minute exterior photo only if he says so."},
+{id:"barpisellino",name:"Bar Pisellino",tier:3,kind:"food",dur:30,rating:4.0,reviews:1073,area:"52 Grove St, Village",note:"Hanna's Paris hot chocolate note. It is a cafe-bar, so daytime hot chocolate and pastries only."},
+{id:"hamiltongrange",name:"Hamilton Grange National Memorial",tier:3,kind:"see",dur:45,rating:4.7,area:"414 W 141st St, Harlem",note:"No day goes near Harlem. About 40 min each way, needs its own trip north."}
+];
+/* Part of town for every place: [group, label shown next to the rating].
+   Groups run roughly north to south so nearby places sit together. */
+var HOODS={
+ rockefeller:["Midtown","Midtown · Rockefeller Center"],
+ saks:["Midtown","Midtown · Fifth Ave"],
+ bryant:["Midtown","Midtown · Bryant Park"],
+ grandcentral:["Midtown","Midtown East · Grand Central"],
+ macys:["Midtown","Midtown · Herald Square"],
+ nypl:["Midtown","Midtown · Fifth Ave"],
+ radiocity:["Midtown","Midtown · Rockefeller Center"],
+ stpatrick:["Midtown","Midtown · Fifth Ave"],
+ harrypotter:["Flatiron / Union Square","Flatiron"],
+ trinity:["Downtown","Downtown · Financial District"],
+ dumbo:["Brooklyn","Brooklyn · DUMBO"],
+ lotte:["Midtown","Midtown East · Madison Ave"],
+ lapland:["Uptown / Central Park","Uptown edge · 57th St"],
+ fao:["Midtown","Midtown · Rockefeller Center"],
+ hudsonyards:["Midtown","Midtown West · Hudson Yards"],
+ joesbway:["Midtown","Midtown · Times Square"],
+ joes14:["Flatiron / Union Square","Union Square"],
+ unionsq:["Flatiron / Union Square","Union Square"],
+ columbus:["Uptown / Central Park","Uptown · Columbus Circle"],
+ glossier:["SoHo / Village","SoHo"],
+ gayles:["Midtown","Midtown · Theater District"],
+ hampton:["Midtown","Midtown · Times Square"],
+ ralphs:["Midtown","Midtown · Rockefeller Center"],
+ mms:["Midtown","Midtown · Times Square"],
+ lv:["Uptown / Central Park","Uptown edge · 57th St and Fifth Ave"],
+ brandyflag:["SoHo / Village","SoHo"],
+ brandy5:["Flatiron / Union Square","Flatiron · Fifth Ave"],
+ porcelanosa:["Flatiron / Union Square","Flatiron · Fifth Ave"],
+ heytea:["Midtown","Midtown · Times Square"],
+ linefriends:["Midtown","Midtown · Times Square"],
+ mixue:["Midtown","Midtown West · 8th Ave"],
+ stgeorge:["SoHo / Village","Greenwich Village"],
+ banhanhem:["East Village","East Village"],
+ shujiao:["Chinatown","Chinatown"],
+ kingdump:["Chinatown","Chinatown"],
+ supertaste:["Chinatown","Chinatown · Lower East Side edge"],
+ northdump:["Chinatown","Lower East Side · Chinatown edge"],
+ hanamichi:["Midtown","Koreatown · Midtown"],
+ ghostbusters:["Downtown","Downtown · Tribeca"],
+ plaza:["Uptown / Central Park","Uptown · Central Park South"],
+ barpisellino:["SoHo / Village","Greenwich Village"],
+ hamiltongrange:["Uptown / Central Park","Uptown · Harlem"]
+};
+PLACES.forEach(function(p){var h=HOODS[p.id];if(h){p.zone=h[0];p.hood=h[1];}});
+var placeById={}; PLACES.forEach(function(p){placeById[p.id]=p});
+
+/* Prefilled suggested plan, Dec 19 rain swap. day 0=Mon..5=Sat. locked=yellow booked. */
+var uid=1;
+function E(day,start,dur,title,kind,opts){opts=opts||{};
+  return {id:uid++,day:day,start:start,dur:dur,title:title,kind:kind||"see",
+    locked:!!opts.locked,placeId:opts.placeId||null,note:opts.note||""};}
+function defaultEvents(){uid=1;return [
+ /* Mon Dec 21, Houston morning in Central time, then New York time from landing */
+ E(0,T(4,0),30,"Leave home for IAH (CT)","see",{locked:true,note:"Leave home 4:00 AM Central from Tomball, bags packed and checked in online, no stops. Drive to Fine Airport Parking is about 30 min, 27 miles via TX-249 and Sam Houston Tollway, no traffic at that hour. Arrive Fine about 4:30 AM. Latest sensible leave 4:10 AM."}),
+ E(0,T(4,30),25,"Fine Airport Parking + shuttle (CT)","see",{locked:true,note:"3100 Greens Rd, Self Covered, already paid. Shuttles every 5 to 10 min, 24 hours. Lot suggests arriving 2 hours before the flight (4:20 AM), so 4:30 AM leaves less spare time. Reservation entry was booked 5:00 AM; early entry is fine, extra time settled at exit, staff on site if the QR balks."}),
+ E(0,T(4,55),85,"IAH check-in, bags, security, gate (CT)","see",{locked:true,note:"2 checked bags, 4 carry-ons, 4 backpacks. About 1 hr 25 min at IAH before the 6:20 AM departure. Drop bags first, then security. Boarding usually starts about 30 min before."}),
+ E(0,T(6,20),168,"UA 2616 IAH to ORD (CT)","see",{locked:true,note:"Departs Houston 6:20 AM Central, lands Chicago 9:08 AM Central. 2 hr 48 min. Seats 27A, 27B, 27C, 27D."}),
+ E(0,T(9,8),57,"Layover Chicago ORD (CT)","see",{locked:true,note:"57 min connection. Bags checked through. Head straight to the UA 669 gate."}),
+ E(0,T(10,5),197,"UA 669 ORD to LGA","see",{locked:true,note:"Departs Chicago 10:05 AM Central, lands New York 1:22 PM Eastern. 2 hr 17 min flying; this block runs to the 1:22 PM landing on the clock. Tommy 23A, Jennifer 23B; check the United app for Norah and Hanna's seats."}),
+ E(0,T(13,22),38,"Land at LGA, bags and ride out","see",{locked:true,note:"Flight lands 1:22 PM Eastern. Bags, then ride to the hotel, about 30 to 45 min."}),
+ E(0,T(15,0),45,"Hotel check-in and settle in","see",{locked:true,placeId:"hampton",note:"Hampton Inn, 220 W 41st St. Check-in from 3 PM."}),
+ E(0,T(17,0),30,"Saks light show","see",{placeId:"saks",note:"Shows every 10 min from 5 PM. Walk about 10 min from hotel."}),
+ E(0,T(17,40),45,"Bryant Park Holiday Shops, first look","shop",{placeId:"bryant"}),
+ E(0,T(18,30),45,"Dinner: Joe's Pizza, Broadway","food",{placeId:"joesbway",note:"One block from the hotel."}),
+ E(0,T(19,30),15,"Times Square Wishing Wall","see",{note:"Broadway 45th to 46th. Write a wish for the New Year's Eve confetti. Closed Dec 25."}),
+ E(0,T(19,50),40,"Times Square stroll and M&M'S","shop",{placeId:"mms"}),
+ E(0,T(20,30),90,"OPEN: family choice near hotel","open",{note:"HEYTEA, LINE FRIENDS, MIXUE, or rest. Easy first night."}),
+ E(0,T(22,0),30,"Rockefeller tree late (optional)","see",{placeId:"rockefeller",note:"Only after 10 PM tonight, or skip. Crowd rule."}),
+ /* Tue Dec 22 downtown, dry */
+ E(1,T(6,0),15,"Quick hotel breakfast","food",{note:"Buffet opens 6 AM. Leave 6:15, R/W to City Hall."}),
+ E(1,T(6,55),45,"Brooklyn Bridge sunrise walk","see",{note:"Sunrise about 7:17 AM. Start at Park Row and Centre St."}),
+ E(1,T(7,40),30,"DUMBO Washington St photos","see",{placeId:"dumbo",note:"Then F train back to Manhattan about 8 AM."}),
+ E(1,T(8,30),30,"Trinity Church","see",{placeId:"trinity"}),
+ E(1,T(9,40),15,"Flatiron Building photos","see"),
+ E(1,T(10,0),45,"Harry Potter Store","shop",{placeId:"harrypotter",note:"At opening. Butterbeer in the basement."}),
+ E(1,T(10,45),30,"Madison Square Park tree + PORCELANOSA","shop",{placeId:"porcelanosa",note:"Free postcard mailed anywhere through Dec 31."}),
+ E(1,T(11,40),45,"Union Square Holiday Market","shop",{placeId:"unionsq"}),
+ E(1,T(12,30),45,"Lunch: Joe's Pizza, 14th St","food",{placeId:"joes14",note:"Optional Bánh Anh Em bakery after, 99 3rd Ave."}),
+ E(1,T(13,15),30,"Brandy Melville Fifth Ave (optional)","shop",{placeId:"brandy5",note:"On the way to the subway. Then R/W to 34th St."}),
+ E(1,T(14,10),20,"Macy's windows, head to Santaland","shop",{placeId:"macys"}),
+ E(1,T(14,30),90,"Santaland check-in, party of 4","see",{locked:true,note:"Booked free, order #124033, QR on Tommy's phone. Check-in is not entry: 30 to 90 min virtual queue, roam Macy's while waiting."}),
+ E(1,T(16,30),30,"Washington Square Park","see",{note:"The Arch and the fountain. No carols."}),
+ E(1,T(17,15),25,"Glossier NYC photobooth","shop",{placeId:"glossier",note:"Brandy Melville Flagship is right by, 519 Broadway, if time."}),
+ E(1,T(17,45),25,"Chinatown Holiday Market (short)","shop",{note:"Tue hours noon to 6 PM, so this is a quick look. Skip if late."}),
+ E(1,T(18,15),75,"Dinner: Chinatown dumpling crawl","food",{note:"Pick 2 or 3: Super Taste, King Dumplings, Shu Jiao Fu Zhou, North Dumplings. Canal Street after."}),
+ E(1,T(20,30),90,"OPEN: family choice near hotel","open"),
+ /* Wed Dec 23 rain */
+ E(2,T(9,0),25,"Lotte New York Palace tree","see",{placeId:"lotte",note:"Leave hotel about 8:40 AM."}),
+ E(2,T(9,35),15,"Louis Vuitton trunk facade","see",{placeId:"lv"}),
+ E(2,T(10,0),50,"Lapland Store","shop",{placeId:"lapland",note:"Opens 10 AM. Free to browse."}),
+ E(2,T(11,0),45,"Central Park, Bethesda Terrace","see",{note:"Shorten or skip in rain. Bow Bridge only if legs and weather allow."}),
+ E(2,T(12,0),20,"Columbus Circle Holiday Market","shop",{placeId:"columbus"}),
+ E(2,T(12,45),45,"Lunch near Bryant Park","food"),
+ E(2,T(13,45),60,"Bryant Park shops and rink look","shop",{placeId:"bryant",note:"Skating is out today, rain. Rink needs a timed ticket even to watch plans change."}),
+ E(2,T(15,15),90,"Hudson Yards: Shine Bright and Vessel plaza","see",{placeId:"hudsonyards",note:"7 train one stop. Free light show from plaza every 30 min from 4 PM. Indoor mall if rain is heavy."}),
+ E(2,T(17,0),20,"Free Santa photos, Hudson Yards Level 3","see",{note:"Last day, 5 to 8 PM. Skip if the line is long."}),
+ E(2,T(17,30),60,"Hotel rest and freshen up","see"),
+ E(2,T(18,45),90,"Dinner: Gayle's Broadway Rose","food",{locked:true,placeId:"gayles",note:"Booked, party of 4, 228 W 47th St. $0 due, 5% entertainment fee at the venue. Leave hotel about 6:20 PM."}),
+ E(2,T(20,30),90,"OPEN: family choice near hotel","open",{note:"Rockefeller tree after 10 PM if energy is left."}),
+ /* Thu Dec 24 heavy rain, indoor Midtown */
+ E(3,T(9,15),40,"Rockefeller loop if rain eases (optional)","see",{note:"Saks windows, St. Patrick's, Radio City. Skip in heavy rain, subway instead."}),
+ E(3,T(10,0),30,"FAO Schwarz","shop",{placeId:"fao",note:"At opening."}),
+ E(3,T(11,0),45,"NYPL Schwarzman Building","see",{placeId:"nypl",note:"Closes 1 PM today, so before lunch."}),
+ E(3,T(12,0),90,"Grand Central: Train Show, Fair, lunch","see",{placeId:"grandcentral",note:"Holiday Fair last day, closes 6 PM. Lunch in the dining concourse."}),
+ E(3,T(13,45),30,"Bryant Park short look (optional)","shop",{placeId:"bryant",note:"Only if rain eases. Rink skip."}),
+ E(3,T(14,30),60,"Macy's windows and Holiday Lane","shop",{placeId:"macys",note:"Indoor and warm. Herald Holiday Fair if energy."}),
+ E(3,T(16,0),60,"Hotel rest","see"),
+ E(3,T(17,0),30,"TESO x Melixir K-beauty pop-up","shop",{note:"1265 Broadway, Koreatown, right before dinner. Prize wheel 3 to 7 PM, everyone wins. Check Christmas Eve hours."}),
+ E(3,T(17,30),75,"Dinner: Koreatown","food",{note:"32nd St, easy walk. Casual pick, nothing booked."}),
+ E(3,T(19,0),30,"MIXUE dessert","food",{placeId:"mixue",note:"1271 Broadway at 32nd St."}),
+ E(3,T(20,30),90,"OPEN: family choice near hotel","open",{note:"Biggest open block of the trip."}),
+ /* Fri Dec 25 Christmas Day */
+ E(4,T(9,0),60,"Central Park morning, Bethesda and Bow Bridge","see",{note:"Quiet Christmas morning. Breakfast first, leave about 9."}),
+ E(4,T(10,45),75,"Bryant Park rink and shops","shop",{placeId:"bryant",note:"Shops noon to 5 PM today. Rink needs timed ticket."}),
+ E(4,T(12,45),60,"Lunch: Chinatown dim sum","food",{note:"Saved dumpling spots are the candidates. Verify Christmas Day hours."}),
+ E(4,T(14,15),90,"Staten Island Ferry round trip","see",{note:"Free. Skyline and Statue of Liberty views, every 30 min. Ghostbusters HQ photo only if ahead of schedule."}),
+ E(4,T(16,0),60,"Brookfield Place Luminaries (optional)","see",{note:"Or head uptown and rest."}),
+ E(4,T(17,45),75,"Dinner: Hana Michi, Koreatown","food",{placeId:"hanamichi",note:"Verify Christmas Day hours."}),
+ E(4,T(19,30),60,"Lights stroll: Saks and Fifth Ave","see",{placeId:"saks",note:"Saks show till 11 PM."}),
+ E(4,T(20,30),90,"OPEN: family choice near hotel","open"),
+ E(4,T(22,0),30,"Rockefeller tree late (optional)","see",{placeId:"rockefeller",note:"After 10 PM per the crowd rule."}),
+ /* Sat Dec 26 */
+ E(5,T(9,0),60,"Breakfast and pack","food",{note:"Bags can stay at the hotel after checkout."}),
+ E(5,T(10,0),55,"Wollman skating if Tommy books it, or Bryant Park","see",{note:"Saturday is the dry skating window, about $104 for 2 at Wollman. Nothing booked yet, Tommy's pick."}),
+ E(5,T(11,0),15,"Hotel checkout","see",{locked:true,placeId:"hampton",note:"Store bags at the hotel."}),
+ E(5,T(11,15),75,"NYPL Schwarzman Building","see",{placeId:"nypl",note:"Open Sat 10 AM to 6 PM. Polonsky Exhibition and Holiday Displays."}),
+ E(5,T(13,30),45,"Lunch near the hotel","food"),
+ E(5,T(14,15),45,"Bryant Park shops and Fifth Ave windows, last look","shop",{placeId:"bryant",note:"Back to hotel about 3:10 PM, collect bags."}),
+ E(5,T(15,30),45,"Leave hotel for LGA","see",{locked:true,note:"Hard deadline, out by 3:30 PM Eastern. Collect stored bags first. Ride to LGA about 30 to 45 min."}),
+ E(5,T(16,15),125,"At LGA: check in and security","see",{locked:true,note:"At the airport about 4:15 PM, roughly 2 hours before the 6:20 PM flight."}),
+ E(5,T(18,20),106,"UA 1761 LGA to ORD","see",{locked:true,note:"Departs New York 6:20 PM Eastern, lands Chicago 8:06 PM Central. 2 hr 46 min flying; this block ends at the 8:06 PM landing on the clock. Seats 23A, 23B, 23C, 23D."}),
+ E(5,T(20,6),97,"Layover Chicago ORD (CT)","see",{locked:true,note:"1 hr 37 min connection, Central time. Dinner in the terminal."}),
+ E(5,T(21,43),137,"UA 2665 ORD to IAH (CT)","see",{locked:true,note:"Departs Chicago 9:43 PM Central, lands Houston 12:45 AM Central Sun Dec 27. 3 hr 2 min. Tommy 14F, Jennifer 14E; check the United app for Norah and Hanna's seats. Then shuttle to Fine Airport Parking (exit booked 1:30 AM, $0 due) and about 30 to 40 min drive home to Tomball, home about 2:15 to 2:30 AM."})
+];}
+var events=defaultEvents();
+var phoneDay=(function(){var now=new Date();
+  for(var i=0;i<6;i++){var d=new Date(2026,11,21+i);
+    if(now.getFullYear()===d.getFullYear()&&now.getMonth()===d.getMonth()&&now.getDate()===d.getDate())return i;}
+  return 0;})();
+var calEl=document.getElementById("cal"), cardsEl=document.getElementById("cards");
+var toastEl=document.getElementById("toast"), toastTimer=null;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.classList.remove("show")},3400);}
+function overlaps(ev){return events.some(function(o){return o!==ev&&o.day===ev.day&&
+  ev.start<o.start+o.dur&&o.start<ev.start+ev.dur});}
+function placedDay(placeId){var e=events.filter(function(x){return x.placeId===placeId})[0];
+  return e?DAYS[e.day].short:null;}
+
+/* Google Maps route for a day: stops in calendar order, hotel at both ends
+   unless the day starts or ends at the airport. Google's directions URL
+   allows an origin, up to 9 waypoints, and a destination, so longer days
+   split into parts that continue where the last part ended. */
+var HOTEL="Hampton Inn Manhattan Times Square Central, 220 W 41st St, New York, NY";
+var SKIP_ROUTE=/^(OPEN|Hotel rest|Breakfast|Quick hotel|Leave home|Leave hotel|Fine Airport|IAH check|UA \d|Layover|At LGA|Land at|Hotel check-in|Hotel checkout|Lunch near|Dinner: Koreatown)/i;
+function stopQuery(ev){
+  if(ev.placeId&&placeById[ev.placeId]){
+    var p=placeById[ev.placeId];
+    return p.name.replace(/,.*$/,"")+", "+p.area+", New York, NY";
+  }
+  var t=ev.title.replace(/\s*\(optional\)/i,"").replace(/^(Dinner|Lunch):\s*/i,"")
+    .replace(/,.*$/,"").trim();
+  return t+", New York, NY";
+}
+function routeStops(day){
+  var stops=[],seen={};
+  events.filter(function(e){return e.day===day&&e.kind!=="open"&&!SKIP_ROUTE.test(e.title)})
+    .sort(function(a,b){return a.start-b.start})
+    .forEach(function(e){
+      var q=stopQuery(e);
+      if(!seen[q]){seen[q]=1;stops.push(q);}
+    });
+  return stops;
+}
+function routeParts(day){
+  var stops=routeStops(day);
+  if(!stops.length)return [];
+  var seq=[HOTEL].concat(stops);
+  if(day!==5)seq.push(HOTEL); /* Sat ends at LGA, last stop stands */
+  if(day===0)seq[0]="LaGuardia Airport, New York, NY";
+  var parts=[];
+  for(var i=0;i<seq.length-1;i+=10){
+    var chunk=seq.slice(i,i+11);
+    if(chunk.length<2)break;
+    var url="https://www.google.com/maps/dir/?api=1&travelmode=walking"+
+      "&origin="+encodeURIComponent(chunk[0])+
+      "&destination="+encodeURIComponent(chunk[chunk.length-1]);
+    if(chunk.length>2)
+      url+="&waypoints="+chunk.slice(1,-1).map(encodeURIComponent).join("%7C");
+    parts.push(url);
+  }
+  return parts;
+}
+
+function renderCal(){
+  var html='<div class="gutter-head"></div>';
+  DAYS.forEach(function(d,di){html+='<div class="day-head'+(di===phoneDay?" sel":"")+'" data-day="'+di+'"><div class="dow">'+d.dow+'</div><div class="temp">'+d.temp+'</div><div class="wx">'+d.wx+'</div></div>'});
+  html+='<div class="gutter">';
+  for(var h=START;h<END;h+=30){
+    html+='<div class="hr'+(h%60?" half":"")+'"><span>'+fmt(h)+'</span>'+
+      (h+30>=END?'<span class="end">'+fmt(END)+'</span>':"")+'</div>';
+  }
+  html+='</div>';
+  var height=(END-START)/60*HOURPX;
+  DAYS.forEach(function(d,di){
+    html+='<div class="day-col'+(di===phoneDay?" sel":"")+'" data-day="'+di+'" style="height:'+height+'px">';
+    var dayEvs=events.filter(function(e){return e.day===di}).sort(function(a,b){return a.start-b.start});
+    /* lane assignment for overlaps */
+    var lanes=[];
+    dayEvs.forEach(function(ev){
+      var lane=0;
+      while(lanes[lane]!==undefined&&lanes[lane]>ev.start)lane++;
+      lanes[lane]=ev.start+ev.dur; ev._lane=lane;
+    });
+    dayEvs.forEach(function(ev){
+      var concurrent=dayEvs.filter(function(o){return ev.start<o.start+o.dur&&o.start<ev.start+ev.dur}).length;
+      var w=concurrent>1?Math.min(concurrent,3):1;
+      var top=(ev.start-START)/60*HOURPX, hgt=Math.max(34,ev.dur/60*HOURPX-2);
+      var left=(ev._lane%3)*(100/w), width=100/w;
+      var cls="ev "+(ev.kind==="food"?"food":ev.kind==="shop"?"shop":ev.kind==="open"?"open-ev":"")
+        +(ev.locked?" locked":"")+(overlaps(ev)?" overlap":"")
+        +(ev.dur<30?" compact":"")+((ev.locked||overlaps(ev))?" has-badge":"");
+      html+='<div class="'+cls+'" data-id="'+ev.id+'" tabindex="0" role="button" title="'+
+        escapeHtml(ev.title)+" · "+fmtRange(ev.start,ev.dur)+'" aria-label="'+
+        escapeHtml(ev.title)+", "+DAYS[ev.day].dow+" "+fmtRange(ev.start,ev.dur)+(ev.locked?", locked":"")+
+        '" style="top:'+top+'px;height:'+hgt+'px;left:calc('+left+'% + 3px);width:calc('+width+'% - 6px)">'+
+        (ev.locked?'<span class="badge" title="Locked, booked">🔒</span>':overlaps(ev)?'<span class="badge" title="Overlaps another block">⚠</span>':"")+
+        '<span class="t">'+(ev.dur<30?fmt(ev.start):fmtShortRange(ev.start,ev.dur))+'</span><b>'+escapeHtml(ev.title)+'</b></div>';
+    });
+    html+='</div>';
+  });
+  /* route buttons at the bottom of each day */
+  html+='<div class="gutter-foot"></div>';
+  DAYS.forEach(function(d,di){
+    var parts=routeParts(di);
+    html+='<div class="day-foot'+(di===phoneDay?" sel":"")+'" data-day="'+di+'">';
+    if(!parts.length){
+      html+='<div class="stops">No mappable stops this day yet</div>';
+    }else{
+      parts.forEach(function(url,i){
+        html+='<a class="route-btn" href="'+url+'" target="_blank" rel="noopener">🗺 '+
+          d.short+' route in Google Maps'+(parts.length>1?" · part "+(i+1)+" of "+parts.length:"")+'</a>';
+      });
+      html+='<div class="stops">'+routeStops(di).length+' stops, in calendar order'+
+        (parts.length>1?". Google caps one route at 11 stops, so this day is split.":"")+'</div>';
+    }
+    html+='</div>';
+  });
+  calEl.innerHTML=html;
+  var n=events.filter(overlaps).length;
+  var wb=document.getElementById("warnbar");
+  if(n>0){wb.style.display="block";
+    wb.textContent="⚠ "+n+" block"+(n>1?"s overlap":" overlaps")+" (red outline). Drag one to a free time, or tap it to adjust. Travel time between stops is not built in.";}
+  else wb.style.display="none";
+  bindEvents();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+var TIERS=[{n:1,t:"Highly recommended",s:"The core of the trip. Most are already on the calendar."},
+ {n:2,t:"Good if nearby",s:"Worth it when the day's route passes close. Drag in to swap."},
+ {n:3,t:"Lower priority",s:"Out of the way, skipped, or lower-rated on Google. Here so nothing is hidden."}];
+var ZONES=[
+ {n:"Uptown / Central Park",s:"57th St and north, around Central Park and beyond. Wednesday's walk."},
+ {n:"Midtown",s:"Times Square, Rockefeller, Fifth Ave, Bryant Park, Koreatown, Hudson Yards. Around the hotel."},
+ {n:"Flatiron / Union Square",s:"14th to 23rd St. Tuesday's downtown route passes through."},
+ {n:"SoHo / Village",s:"Spring St, Broadway, and the Village. Tuesday afternoon."},
+ {n:"East Village",s:"East of the Village, around 3rd Ave."},
+ {n:"Chinatown",s:"Grand, Hester, Eldridge, and Essex St. The dumpling crawl."},
+ {n:"Downtown",s:"Financial District and Tribeca, below Canal St."},
+ {n:"Brooklyn",s:"Across the Brooklyn Bridge. Tuesday sunrise."}];
+var TIER_SHORT={1:"Highly recommended",2:"Good if nearby",3:"Lower priority"};
+function zoneOf(p){return p.zone||"Other"}
+var sortMode="fit";
+var hidePlaced=false;
+function renderCards(){
+  var q=(document.getElementById("search").value||"").toLowerCase();
+  var html="";
+  var sections;
+  if(sortMode==="area"){
+    sections=ZONES.map(function(z){return {t:z.n,s:z.s,
+      match:function(p){return zoneOf(p)===z.n}}});
+    sections.push({t:"Other",s:"Family ideas and new saves without an area picked yet.",
+      match:function(p){return !ZONES.some(function(z){return z.n===zoneOf(p)})}});
+  }else{
+    sections=TIERS.map(function(tier){return {t:tier.t,s:tier.s,
+      match:function(p){return p.tier===tier.n}}});
+  }
+  sections.forEach(function(sec){
+    var list=PLACES.filter(function(p){return sec.match(p)&&
+      (!hidePlaced||!placedDay(p.id))&&
+      (p.name+" "+p.area+" "+(p.hood||"")+" "+(p.zone||"")).toLowerCase().indexOf(q)>-1});
+    if(!list.length)return;
+    if(sortMode==="rating")list=list.slice().sort(function(a,b){return (b.rating||0)-(a.rating||0)});
+    if(sortMode==="area")list=list.slice().sort(function(a,b){
+      return a.tier-b.tier||(b.rating||0)-(a.rating||0)});
+    html+='<div class="tier"><h3>'+escapeHtml(sec.t)+' · '+list.length+'</h3><p>'+escapeHtml(sec.s)+'</p></div>';
+    list.forEach(function(p){
+      var on=placedDay(p.id);
+      html+='<div class="card'+(on?" placed":"")+'" data-place="'+p.id+'"><span class="grip" title="Drag onto the calendar">⠿</span>'+
+        '<div class="body"><b>'+escapeHtml(p.name)+'</b>'+
+        '<div class="sub">'+escapeHtml(p.area)+' · '+escapeHtml(p.note)+'</div>'+
+        '<div class="tags">'+
+        (p.isNew?'<span class="tag new">NEW</span>':"")+
+        ratingTag(p)+hoodTag(p)+
+        (sortMode==="area"?'<span class="tag tier-tag">'+TIER_SHORT[p.tier]+'</span>':"")+
+        '<span class="tag">'+durLabel(p.dur)+'</span>'+
+        (on?'<span class="tag on">✓ On calendar: '+on+'</span>':'<span class="tag">Not placed yet</span>')+
+        '</div></div>'+
+        '<button class="add" type="button" data-add="'+p.id+'">'+(on?"Add again":"Add")+'</button></div>';
+    });
+  });
+  if(!html)html='<p style="color:var(--muted)">No saved places match that search.</p>';
+  cardsEl.innerHTML=html;
+  bindCards();
+}
+function render(){renderCal();renderCards();}
+
+/* ---------- drag and drop (pointer based, works with mouse and touch) ---------- */
+var drag=null;
+function startDrag(e,payload,label,sourceEl){
+  drag={payload:payload,x0:e.clientX,y0:e.clientY,active:false,label:label,sourceEl:sourceEl,
+    pointerId:e.pointerId};
+}
+function onMove(e){
+  if(!drag||e.pointerId!==drag.pointerId)return;
+  if(!drag.active){
+    if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<9)return;
+    drag.active=true;
+    drag.ghost=document.createElement("div");drag.ghost.className="ghost";
+    drag.ghost.textContent=drag.label;document.body.appendChild(drag.ghost);
+    if(drag.sourceEl)drag.sourceEl.classList.add("dragging");
+  }
+  e.preventDefault();
+  drag.ghost.style.left=(e.clientX+14)+"px";drag.ghost.style.top=(e.clientY+14)+"px";
+  highlightCol(e.clientX,e.clientY);
+}
+function colAt(x,y){
+  var cols=calEl.querySelectorAll(".day-col");
+  for(var i=0;i<cols.length;i++){var r=cols[i].getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top-40&&y<=r.bottom)return {el:cols[i],rect:r,day:+cols[i].dataset.day};}
+  return null;
+}
+function highlightCol(x,y){
+  var hit=colAt(x,y);
+  calEl.querySelectorAll(".day-col").forEach(function(c){
+    c.classList.toggle("drop-ok",!!hit&&c===hit.el);});
+  return hit;
+}
+function snapTime(y,rect){
+  var min=START+(y-rect.top)/HOURPX*60;
+  min=Math.round(min/15)*15;
+  return Math.max(START,Math.min(END-15,min));
+}
+function onUp(e){
+  if(!drag||e.pointerId!==drag.pointerId)return;
+  var d=drag;drag=null;
+  calEl.querySelectorAll(".day-col").forEach(function(c){c.classList.remove("drop-ok")});
+  if(d.ghost)d.ghost.remove();
+  if(d.sourceEl)d.sourceEl.classList.remove("dragging");
+  if(!d.active){ /* it was a tap */
+    if(d.payload.type==="event")openEditor(findEv(d.payload.id));
+    else if(d.payload.type==="place")openAdd(placeById[d.payload.id]);
+    return;
+  }
+  var hit=colAt(e.clientX,e.clientY);
+  var side=document.getElementById("sideScroll").getBoundingClientRect();
+  var overSide=e.clientX>=side.left&&e.clientX<=side.right&&e.clientY>=side.top&&e.clientY<=side.bottom;
+  if(d.payload.type==="event"){
+    var ev=findEv(d.payload.id);if(!ev)return;
+    if(overSide&&!hit){
+      events=events.filter(function(x){return x!==ev});render();
+      toast("Removed “"+ev.title+"”. It is back in the saved list if it came from there.");return;
+    }
+    if(!hit)return;
+    ev.day=hit.day;ev.start=Math.min(snapTime(e.clientY,hit.rect),END-ev.dur);
+    render();
+    toast(ev.title+" moved to "+DAYS[ev.day].short+" at "+fmt(ev.start)+
+      (overlaps(ev)?". Heads up, it overlaps another block.":""));
+  }else if(d.payload.type==="place"){
+    var p=placeById[d.payload.id];
+    if(!hit){toast("Drop it on a day column to place it, or tap Add.");return;}
+    var start=Math.min(snapTime(e.clientY,hit.rect),END-p.dur);
+    var nev=E(hit.day,start,p.dur,p.name,p.kind,{placeId:p.id,note:p.note});
+    events.push(nev);render();
+    toast(p.name+" added "+DAYS[hit.day].short+" at "+fmt(start)+" for "+durLabel(p.dur)+
+      (overlaps(nev)?". It overlaps another block.":"")+" Tap it to adjust.");
+  }
+}
+document.addEventListener("pointermove",onMove,{passive:false});
+document.addEventListener("pointerup",onUp);
+document.addEventListener("pointercancel",function(){if(drag&&drag.ghost)drag.ghost.remove();drag=null;});
+function findEv(id){return events.filter(function(x){return x.id===id})[0]}
+
+function bindEvents(){
+  calEl.querySelectorAll(".ev").forEach(function(el){
+    el.addEventListener("pointerdown",function(e){
+      var ev=findEv(+el.dataset.id);if(!ev)return;
+      if(ev.locked){openEditor(ev);return;}
+      startDrag(e,{type:"event",id:ev.id},ev.title,el);
+    });
+    el.addEventListener("keydown",function(e){
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();openEditor(findEv(+el.dataset.id));}});
+  });
+}
+function bindCards(){
+  cardsEl.querySelectorAll(".card").forEach(function(card){
+    var p=placeById[card.dataset.place];
+    card.querySelector(".grip").addEventListener("pointerdown",function(e){
+      e.preventDefault();startDrag(e,{type:"place",id:p.id},p.name,card);});
+    card.querySelector(".body").addEventListener("pointerdown",function(e){
+      startDrag(e,{type:"place",id:p.id},p.name,card);});
+    card.querySelector("[data-add]").addEventListener("click",function(){openAdd(p);});
+  });
+}
+
+/* ---------- editor sheet ---------- */
+var overlay=document.getElementById("overlay"), sheet=document.getElementById("sheet");
+function closeSheet(){overlay.classList.remove("show");}
+overlay.addEventListener("pointerdown",function(e){if(e.target===overlay)closeSheet();});
+function dayOptions(sel){return DAYS.map(function(d,i){
+  return '<option value="'+i+'"'+(i===sel?" selected":"")+'>'+d.dow+'</option>'}).join("")}
+function timeVal(min){return ("0"+Math.floor(min/60)).slice(-2)+":"+("0"+(min%60)).slice(-2)}
+function parseTime(v){var p=v.split(":");return (+p[0])*60+(+p[1]||0)}
+var DURS=[15,30,45,60,90,120,180];
+function durButtons(sel){return DURS.map(function(d){
+  return '<button type="button" data-dur="'+d+'" class="'+(d===sel?"sel":"")+'">'+durLabel(d)+'</button>'}).join("")}
+function wireDurs(state){
+  sheet.querySelectorAll("[data-dur]").forEach(function(b){
+    b.addEventListener("click",function(){state.dur=+b.dataset.dur;
+      sheet.querySelectorAll("[data-dur]").forEach(function(x){x.classList.toggle("sel",x===b)});});});
+}
+function openEditor(ev){
+  if(!ev)return;
+  var state={dur:ev.dur};
+  var html='<button class="x" type="button" aria-label="Close">×</button><h3>'+escapeHtml(ev.title)+'</h3>'+
+    '<p class="note">'+DAYS[ev.day].dow+' · '+fmtRange(ev.start,ev.dur)+'</p>';
+  if(ev.note)html+='<p class="note">'+escapeHtml(ev.note)+'</p>';
+  if(ev.locked){
+    html+='<div class="lock-note">🔒 Booked and locked. Family can look, but only Tommy can unlock or remove this one.</div>'+
+      '<div class="sheet-actions"><button class="btn primary" id="okBtn" type="button">Done</button>'+
+      '<button class="btn" id="unlockBtn" type="button">I am Tommy, unlock it</button></div>';
+    sheet.innerHTML=html;overlay.classList.add("show");
+    sheet.querySelector(".x").onclick=closeSheet;
+    sheet.querySelector("#okBtn").onclick=closeSheet;
+    sheet.querySelector("#unlockBtn").onclick=function(){
+      if(sheet.querySelector("#unlockBtn").dataset.armed){
+        ev.locked=false;closeSheet();render();
+        toast("Unlocked. You can drag or remove it now. Reset brings the lock back.");
+      }else{
+        sheet.querySelector("#unlockBtn").dataset.armed="1";
+        sheet.querySelector("#unlockBtn").textContent="Tap again to confirm unlock";
+      }};
+    return;
+  }
+  html+='<div class="row2"><div><label for="fDay">Day</label><select id="fDay">'+dayOptions(ev.day)+'</select></div>'+
+    '<div><label for="fTime">Start time</label><input type="time" id="fTime" step="900" value="'+timeVal(ev.start)+'"></div></div>'+
+    '<label>How long</label><div class="durs">'+durButtons(ev.dur)+'</div>'+
+    '<label for="fTitle">Name</label><input type="text" id="fTitle" value="'+escapeHtml(ev.title)+'">'+
+    '<div class="sheet-actions"><button class="btn primary" id="saveBtn" type="button">Save</button>'+
+    '<button class="btn danger" id="removeBtn" type="button">Remove from calendar</button></div>';
+  sheet.innerHTML=html;overlay.classList.add("show");wireDurs(state);
+  sheet.querySelector(".x").onclick=closeSheet;
+  sheet.querySelector("#saveBtn").onclick=function(){
+    ev.day=+sheet.querySelector("#fDay").value;
+    ev.start=Math.max(START,Math.min(END-15,parseTime(sheet.querySelector("#fTime").value||"09:00")));
+    ev.dur=Math.min(state.dur,END-ev.start);
+    ev.title=sheet.querySelector("#fTitle").value.trim()||ev.title;
+    closeSheet();render();
+    toast(ev.title+": "+DAYS[ev.day].short+" "+fmtRange(ev.start,ev.dur)+
+      (overlaps(ev)?". Overlaps another block.":""));
+  };
+  sheet.querySelector("#removeBtn").onclick=function(){
+    events=events.filter(function(x){return x!==ev});closeSheet();render();
+    toast("Removed “"+ev.title+"” from the calendar.");
+  };
+}
+function openAdd(p){
+  var state={dur:p.dur};
+  sheet.innerHTML='<button class="x" type="button" aria-label="Close">×</button><h3>'+escapeHtml(p.name)+'</h3>'+
+    '<p class="note">'+(p.hood?escapeHtml(p.hood)+" · ":"")+escapeHtml(p.area)+(p.rating?" · ★ "+p.rating.toFixed(1)+" on Google"+(p.reviews?" ("+fmtReviews(p.reviews)+" reviews)":""):"")+'</p>'+
+    '<p class="note">'+escapeHtml(p.note)+'</p>'+
+    '<div class="row2"><div><label for="fDay">Day</label><select id="fDay">'+dayOptions(1)+'</select></div>'+
+    '<div><label for="fTime">Start time</label><input type="time" id="fTime" step="900" value="10:00"></div></div>'+
+    '<label>How long</label><div class="durs">'+durButtons(p.dur)+'</div>'+
+    '<div class="sheet-actions"><button class="btn primary" id="addBtn" type="button">Add to calendar</button>'+
+    '<button class="btn" id="cancelBtn" type="button">Cancel</button></div>';
+  overlay.classList.add("show");wireDurs(state);
+  sheet.querySelector(".x").onclick=closeSheet;
+  sheet.querySelector("#cancelBtn").onclick=closeSheet;
+  sheet.querySelector("#addBtn").onclick=function(){
+    var day=+sheet.querySelector("#fDay").value;
+    var start=Math.max(START,Math.min(END-15,parseTime(sheet.querySelector("#fTime").value||"10:00")));
+    var ev=E(day,start,Math.min(state.dur,END-start),p.name,p.kind,{placeId:p.id,note:p.note});
+    events.push(ev);closeSheet();render();
+    toast(p.name+" added "+DAYS[day].short+" at "+fmt(start)+
+      (overlaps(ev)?". It overlaps another block.":""));
+    document.getElementById("calScroll").scrollIntoView({behavior:"smooth",block:"start"});
+  };
+}
+
+/* ---------- top actions ---------- */
+document.getElementById("search").addEventListener("input",renderCards);
+document.getElementById("resetBtn").addEventListener("click",function(){
+  events=defaultEvents();render();
+  toast("Back to the suggested plan, locks restored.");
+});
+document.getElementById("copyBtn").addEventListener("click",function(){
+  var lines=["NYC Christmas trip, Dec 21 to 26, 2026",""];
+  DAYS.forEach(function(d,di){
+    lines.push(d.dow+" ("+d.temp+"; "+d.wx+")");
+    events.filter(function(e){return e.day===di}).sort(function(a,b){return a.start-b.start})
+      .forEach(function(e){lines.push("  "+fmtRange(e.start,e.dur)+"  "+e.title+(e.locked?"  [booked]":""))});
+    lines.push("");
+  });
+  var text=lines.join("\n");
+  function done(){toast("Schedule copied. Paste it in a text to Tommy.");}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text);done();});
+  }else{fallbackCopy(text);done();}
+});
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy")}catch(e){}
+  ta.remove();
+}
+document.getElementById("ownBtn").addEventListener("click",addOwn);
+document.getElementById("ownName").addEventListener("keydown",function(e){if(e.key==="Enter")addOwn();});
+function addOwn(){
+  var input=document.getElementById("ownName"),name=input.value.trim();
+  if(!name){toast("Type your idea first, then tap Add.");return;}
+  var p={id:"own"+Date.now(),name:name,tier:2,kind:"see",dur:30,area:"Family idea",zone:"Other",hood:"Family idea",note:"Added by the family."};
+  PLACES.splice(22,0,p);placeById[p.id]=p;input.value="";renderCards();openAdd(p);
+}
+var refreshBtn=document.getElementById("refreshBtn");
+refreshBtn.addEventListener("click",function(){
+  var meta=document.getElementById("refreshMeta");
+  var label=document.getElementById("refreshLabel");
+  if(refreshBtn.disabled)return;
+  refreshBtn.disabled=true;
+  refreshBtn.classList.add("checking");
+  label.textContent="Checking for new saves…";
+  meta.innerHTML="Checking for new saves…";
+  /* Google does not give pages a readable feed for shared saved lists, so a
+     static page cannot pull new saves by itself. Check the built-in snapshot,
+     say so plainly, and give a one-step way to add anything new spotted in
+     the live list. The calendar is never touched by a refresh. */
+  setTimeout(function(){
+    refreshBtn.disabled=false;
+    refreshBtn.classList.remove("checking");
+    label.textContent="Check for new saves and add them";
+    var now=new Date();
+    var when=now.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    meta.innerHTML="<strong>Checked at "+when+":</strong> Google blocks this page from reading "+
+      "Hanna's shared list directly, so new saves cannot pull in on their own. This planner holds "+
+      PLACES.length+" places from the Dec 19, 2026 snapshot. Open Hanna's list below to compare. "+
+      "Spot a new save? Add it below with its rating and section, and it will appear marked "+
+      "<strong>NEW</strong>, ready to drag onto the calendar. Nothing on the calendar was moved.";
+    document.getElementById("newPlaceBox").classList.add("show");
+    toast("Refresh done: "+PLACES.length+" places in the planner. Add any new save below.");
+  },800);
+});
+function addNewPlace(){
+  var input=document.getElementById("newPlaceName");
+  var name=input.value.trim();
+  if(!name){toast("Type the new place name first.");input.focus();return;}
+  var exists=PLACES.some(function(p){return p.name.toLowerCase()===name.toLowerCase()});
+  if(exists){toast("“"+name+"” is already in the saved list below.");return;}
+  var dur=+document.getElementById("newPlaceDur").value||30;
+  var tier=+document.getElementById("newPlaceTier").value||2;
+  var rating=parseFloat(document.getElementById("newPlaceRating").value);
+  if(!(rating>=1&&rating<=5))rating=null;
+  var zone=document.getElementById("newPlaceZone").value||"Other";
+  var p={id:"new"+Date.now(),name:name,tier:tier,kind:"see",dur:dur,isNew:true,
+    rating:rating,zone:zone,hood:zone,area:"New save from Google Maps",
+    note:"Added after a refresh. Check the live list for its address, then drag it onto a day."};
+  var firstInTier=PLACES.findIndex(function(x){return x.tier===tier});
+  PLACES.splice(firstInTier<0?PLACES.length:firstInTier,0,p);
+  placeById[p.id]=p;
+  input.value="";document.getElementById("newPlaceRating").value="";
+  document.getElementById("search").value="";
+  document.getElementById("placesCount").textContent=
+    "All "+PLACES.length+" places from the NYC Christmas Google Maps list, sorted into Highly recommended, Good if nearby, and Lower priority. Google rating and part of town on every card. Tap By area to group Midtown, Chinatown, Uptown, and the rest together.";
+  renderCards();
+  var tierName=TIERS.filter(function(t){return t.n===tier})[0].t;
+  toast("“"+name+"” added as NEW under "+tierName+", "+durLabel(dur)+" default. Drag it onto the calendar.");
+  var card=cardsEl.querySelector('[data-place="'+p.id+'"]');
+  if(card)card.scrollIntoView({behavior:"smooth",block:"center"});
+}
+document.getElementById("newPlaceBtn").addEventListener("click",addNewPlace);
+document.getElementById("newPlaceName").addEventListener("keydown",function(e){
+  if(e.key==="Enter")addNewPlace();});
+/* phone day tabs: one readable day at a time */
+var dayTabsEl=document.getElementById("dayTabs");
+function renderDayTabs(){
+  dayTabsEl.innerHTML=DAYS.map(function(d,i){
+    var bits=d.short.split(" ");
+    return '<button type="button" role="tab" data-daytab="'+i+'" class="'+(i===phoneDay?"active":"")+
+      '" aria-selected="'+(i===phoneDay)+'">'+bits[0]+'<br>'+bits[1]+'</button>'}).join("");
+  dayTabsEl.querySelectorAll("[data-daytab]").forEach(function(b){
+    b.addEventListener("click",function(){
+      phoneDay=+b.dataset.daytab;renderDayTabs();renderCal();
+      document.getElementById("calScroll").scrollTop=(T(8,0)-START)/60*HOURPX;
+    });});
+}
+renderDayTabs();
+/* sort each section by trip fit or by Google rating */
+function setSort(mode){sortMode=mode;
+  document.getElementById("sortFit").classList.toggle("sel",mode==="fit");
+  document.getElementById("sortArea").classList.toggle("sel",mode==="area");
+  document.getElementById("sortRating").classList.toggle("sel",mode==="rating");
+  renderCards();
+  if(mode==="area")toast("Grouped by part of town, Uptown to Brooklyn. Tap Trip fit to go back.");}
+document.getElementById("sortFit").addEventListener("click",function(){setSort("fit")});
+document.getElementById("sortArea").addEventListener("click",function(){setSort("area")});
+document.getElementById("sortRating").addEventListener("click",function(){setSort("rating")});
+document.getElementById("hidePlaced").addEventListener("click",function(){
+  hidePlaced=!hidePlaced;
+  this.classList.toggle("sel",hidePlaced);
+  this.setAttribute("aria-pressed",hidePlaced?"true":"false");
+  renderCards();
+  toast(hidePlaced?"Hiding places already on the calendar. Tap Hide added again to show them."
+    :"Showing all saved places again.");
+});
+render();
+/* start at the top, 3 AM, so Monday's leave-home and flight blocks show first */
+document.getElementById("calScroll").scrollTop=0;
+</script>
+</body>
+</html>
