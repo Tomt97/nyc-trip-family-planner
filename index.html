@@ -402,6 +402,7 @@ var PLACES=[
 {id:"dumbo",name:"DUMBO Manhattan Bridge view",tier:1,kind:"see",dur:30,rating:4.5,area:"Washington St, Brooklyn",note:"After the Brooklyn Bridge sunrise walk. Best early, before crowds."},
 {id:"lotte",name:"Lotte New York Palace",tier:1,kind:"see",dur:25,rating:4.7,area:"455 Madison Ave",note:"Courtyard tree, grand staircase and lobby photos."},
 {id:"lapland",name:"Lapland Store",tier:1,kind:"shop",dur:45,rating:4.6,reviews:29,area:"3 W 57th St",note:"Christmas pop-up, free to browse. Closes 4 PM Dec 24, closed Dec 25."},
+{id:"popmart",name:"POP MART Fifth Avenue flagship",tier:1,kind:"shop",dur:30,area:"680 Fifth Ave at 54th St",note:"New flagship opened Dec 18. Wishing Bell at the top of the hour for a free mystery gift while supplies last, may need to follow @popmart_us. Confirm regular hours. Indoor rain stop Wed."},
 {id:"fao",name:"FAO Schwarz",tier:1,kind:"shop",dur:30,rating:4.6,area:"30 Rockefeller Plaza",note:"Go at the 10 AM opening."},
 {id:"hudsonyards",name:"Hudson Yards and the Vessel",tier:1,kind:"see",dur:60,rating:4.7,reviews:15640,area:"34th St and 11th Ave",note:"Shine Bright lights, free Vessel light show from the plaza every 30 min from 4 PM."},
 {id:"joesbway",name:"Joe's Pizza, Broadway",tier:1,kind:"food",dur:45,rating:4.8,area:"1435 Broadway at 40th St",note:"One block from the hotel. Slices left line, whole pies right."},
@@ -505,6 +506,7 @@ var HOODS={
  ralphs:["Midtown","Midtown · Rockefeller Center"],
  mms:["Midtown","Midtown · Times Square"],
  lv:["Uptown / Central Park","Uptown edge · 57th St and Fifth Ave"],
+ popmart:["Midtown","Midtown · Fifth Ave and 54th St"],
  brandyflag:["SoHo / Village","SoHo"],
  brandy5:["Flatiron / Union Square","Flatiron · Fifth Ave"],
  porcelanosa:["Flatiron / Union Square","Flatiron · Fifth Ave"],
@@ -613,9 +615,10 @@ function defaultEvents(){uid=1;return [
  E(1,T(20,30),90,"OPEN: family choice near hotel","open"),
  /* Wed Dec 23 rain */
  E(2,T(9,0),25,"Lotte New York Palace tree","see",{placeId:"lotte",note:"Leave hotel about 8:40 AM."}),
- E(2,T(9,35),15,"Louis Vuitton trunk facade","see",{placeId:"lv"}),
- E(2,T(10,0),50,"Lapland Store","shop",{placeId:"lapland",note:"Opens 10 AM. Free to browse."}),
- E(2,T(11,0),45,"Central Park, Bethesda Terrace","see",{note:"Shorten or skip in rain. Bow Bridge only if legs and weather allow."}),
+ E(2,T(9,40),30,"POP MART Fifth Avenue flagship","shop",{placeId:"popmart",note:"680 Fifth Ave at 54th St. Catch the 10 AM Wishing Bell for a free mystery gift while supplies last. Confirm regular hours."}),
+ E(2,T(10,15),15,"Louis Vuitton trunk facade","see",{placeId:"lv"}),
+ E(2,T(10,30),45,"Lapland Store","shop",{placeId:"lapland",note:"Opens 10 AM. Free to browse."}),
+ E(2,T(11,20),30,"Central Park, Bethesda Terrace","see",{note:"Shorten or skip in rain. Bow Bridge only if legs and weather allow."}),
  E(2,T(12,0),20,"Columbus Circle Holiday Market","shop",{placeId:"columbus"}),
  E(2,T(12,45),45,"Lunch near Bryant Park","food"),
  E(2,T(13,45),60,"Bryant Park shops and rink look","shop",{placeId:"bryant",note:"Skating is out today, rain. Rink needs a timed ticket even to watch plans change."}),
@@ -1169,6 +1172,21 @@ function applyState(data){
   (data.customPlaces||[]).forEach(function(cp){
     if(!placeById[cp.id]){PLACES.splice(22,0,cp);placeById[cp.id]=cp;}});
   events=data.events; uid=events.reduce(function(m,e){return Math.max(m,e.id||0)},0)+1;
+  /* Dec 20 POP MART add: synced family state predates this stop, so insert
+     it once on Wed and shift the following stops only if they still sit at
+     their original times. */
+  if(!events.some(function(e){return e.placeId==="popmart"||/POP MART/.test(e.title||"")})){
+    events.forEach(function(e){
+      if(e.day!==2)return;
+      if(e.title==="Louis Vuitton trunk facade"&&e.start===T(9,35))e.start=T(10,15);
+      if(e.title==="Lapland Store"&&e.start===T(10,0)){e.start=T(10,30);e.dur=45;}
+      if(e.title==="Central Park, Bethesda Terrace"&&e.start===T(11,0)){e.start=T(11,20);e.dur=30;}
+    });
+    events.push({id:uid++,day:2,start:T(9,40),dur:30,
+      title:"POP MART Fifth Avenue flagship",kind:"shop",locked:false,
+      placeId:"popmart",
+      note:"680 Fifth Ave at 54th St. Catch the 10 AM Wishing Bell for a free mystery gift while supplies last. Confirm regular hours."});
+  }
   SYNC.ts=data.ts||0; SYNC.lastJson=stateJson();
   render(); SYNC.applying=false;
   syncStatus("Saved ✓ "+new Date(SYNC.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
