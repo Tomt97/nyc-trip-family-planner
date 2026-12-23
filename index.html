@@ -403,7 +403,7 @@ var PLACES=[
 {id:"lotte",name:"Lotte New York Palace",tier:1,kind:"see",dur:25,rating:4.7,area:"455 Madison Ave",note:"Courtyard tree, grand staircase and lobby photos."},
 {id:"lapland",name:"Lapland Store",tier:1,kind:"shop",dur:45,rating:4.6,reviews:29,area:"3 W 57th St",note:"Christmas pop-up, free to browse. Closes 4 PM Dec 24, closed Dec 25."},
 {id:"popmart",name:"POP MART Fifth Avenue flagship",tier:1,kind:"shop",dur:30,area:"680 Fifth Ave at 54th St",note:"New flagship opened Dec 18. Photo stop, ask staff. Wishing Bell free gift not verified today, do not rush for 10 AM."},
-{id:"ugg5",name:"UGG Fifth Avenue",tier:1,kind:"shop",dur:20,area:"530 Fifth Ave at 45th St",note:"Free holiday card station 10 AM to 7 PM through Dec 24. Pass by before 10 Wed, do cards on return south."},
+{id:"ugg5",name:"UGG Fifth Avenue",tier:1,kind:"shop",dur:20,area:"530 Fifth Ave at 45th St",note:"Card station looked over on site Wed Dec 23, removed from Wed agenda."},
 {id:"cartier",name:"Cartier Fifth Avenue Mansion",tier:2,kind:"see",dur:10,area:"653 Fifth Ave at 52nd St",note:"Facade photos on the Fifth Ave one-flow route Wed."},
 {id:"liberty5",name:"Liberty Bagels 5th Ave",tier:1,kind:"food",dur:45,area:"16 E 58th St",note:"Replaced Wed by Broad Nosh Bagels 425 Madison Ave."},
 {id:"bunnybro",name:"Bunny&Bro Coffee",tier:1,kind:"food",dur:15,area:"West 43rd St",note:"Coffee stop on Tommy Google Maps AM route Wed Dec 23."},
@@ -622,7 +622,6 @@ function defaultEvents(){uid=1;return [
  /* Wed Dec 23 AM Google Maps flow (Tommy Dec 23) */
  E(2,T(8,40),10,"Leave Hampton Inn","see",{note:"220 W 41st St. Tommy Google Maps AM route."}),
  E(2,T(8,50),15,"Bunny&Bro Coffee","food",{placeId:"bunnybro",note:"West 43rd St coffee stop."}),
- E(2,T(9,15),15,"UGG NYC Flagship","shop",{placeId:"ugg5",note:"530 5th Ave. Free holiday cards 10 AM to 7 PM, do on return south if before 10."}),
  E(2,T(9,40),20,"FAO Schwarz","shop",{placeId:"fao",note:"Rockefeller Plaza."}),
  E(2,T(10,5),20,"Broad Nosh Bagels","food",{placeId:"broadnosh",note:"425 Madison Ave. Wed 5:30 AM to 6 PM. Replaces Liberty Bagels."}),
  E(2,T(10,30),25,"Lotte New York Palace tree","see",{placeId:"lotte",note:"455 Madison Ave. Courtyard tree, staircase, lobby photos."}),
@@ -632,7 +631,6 @@ function defaultEvents(){uid=1;return [
  E(2,T(12,35),15,"Plaza Hotel","see",{placeId:"plaza",note:"5th Ave exterior photos."}),
  E(2,T(13,20),20,"Central Park, Bethesda Terrace","see",{note:"Shorten or skip, save full Central Park for Fri."}),
  E(2,T(13,45),20,"Columbus Circle Holiday Market","shop",{placeId:"columbus"}),
- E(2,T(14,10),20,"UGG free holiday cards, return south","shop",{placeId:"ugg5",note:"530 5th Ave, free card station 10 AM to 7 PM. Do here if missed in the morning."}),
  E(2,T(14,35),40,"Bryant Park shops and rink look","shop",{placeId:"bryant",note:"Skating is out today."}),
  E(2,T(15,15),90,"Hudson Yards: Shine Bright and Vessel plaza","see",{placeId:"hudsonyards",note:"7 train one stop. Free light show from plaza every 30 min from 4 PM. Indoor mall if rain is heavy."}),
  E(2,T(17,0),20,"Free Santa photos, Hudson Yards Level 3","see",{note:"Last day, 5 to 8 PM. Skip if the line is long."}),
@@ -1244,6 +1242,8 @@ function applyState(data){
     });
     events.push({id:uid++,day:2,start:T(10,5),dur:20,title:"Broad Nosh Bagels",kind:"food",locked:false,placeId:"broadnosh",note:"425 Madison Ave. Wed 5:30 AM to 6 PM. Replaces Liberty Bagels."});
   }
+  /* Dec 23 on site: UGG card station looked over, remove Wed UGG blocks. */
+  events=events.filter(function(e){return !(e.day===2&&(e.placeId==="ugg5"||/UGG/.test(e.title||"")));});
   SYNC.ts=data.ts||0; SYNC.lastJson=stateJson();
   render(); SYNC.applying=false;
   syncStatus("Saved ✓ "+new Date(SYNC.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
