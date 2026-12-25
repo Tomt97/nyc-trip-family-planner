@@ -652,8 +652,8 @@ function defaultEvents(){uid=1;return [
  /* Fri Dec 25 Christmas Day (updated Dec 24 night: Central Park, dim sum, Koreatown done) */
  E(4,T(10,0),60,"Christmas Mass, Holy Cross Church","see",{note:"329 West 42nd St, bilingual, no ticket, arrive about 9:40 AM, 5 min walk from Hampton Inn. 45F feels like 31F, warm layers."}),
  E(4,T(11,15),45,"Subway downtown to Chinatown","see",{note:"Sunday schedule Christmas Day, add 10 to 15 min."}),
- E(4,T(12,0),45,"Lunch: Shu Jiao Fu Zhou","food",{placeId:"shujiao",note:"295 Grand St. Fuzhou dumplings, peanut butter noodles, fish ball soup. Cash only, daily 8 AM to 8 PM, no Christmas closure posted."}),
- E(4,T(13,0),20,"Freeman Alley","see",{placeId:"gfreemanalley",note:"Off Rivington St, free street-art alley, walk through, photos."}),
+ E(4,T(12,0),20,"Freeman Alley","see",{placeId:"gfreemanalley",note:"Off Rivington St, free street-art alley, walk through, photos."}),
+ E(4,T(12,30),45,"Lunch: Shu Jiao Fu Zhou","food",{placeId:"shujiao",note:"295 Grand St. Fuzhou dumplings, peanut butter noodles, fish ball soup. Cash only, daily 8 AM to 8 PM, no Christmas closure posted."}),
  E(4,T(13,30),30,"Old Friend Photobooth","shop",{placeId:"goldfriendphotobooth",note:"145 Allen St, daily 10 AM to 10 PM, $8 per strip, card/tap only, no Christmas closure posted."}),
  E(4,T(14,15),90,"OPTIONAL Staten Island Ferry round trip","see",{note:"Optional only if energy, not required. Free, every 30 min holiday schedule, skyline and Statue of Liberty views."}),
  E(4,T(17,45),75,"Dinner open, family choice near hotel","food",{note:"Koreatown dinner done Thu Dec 24 night."}),
@@ -1249,12 +1249,17 @@ function applyState(data){
     events=events.filter(function(e){return !(e.day===4&&(/Central Park morning/.test(e.title||"")||/Bryant Park rink/.test(e.title||"")||/dim sum/i.test(e.title||"")||/Hana Michi/.test(e.title||"")||/Brookfield/.test(e.title||"")||/Staten Island Ferry/.test(e.title||"")));});
     events.push({id:uid++,day:4,start:T(10,0),dur:60,title:"Christmas Mass, Holy Cross Church",kind:"see",locked:false,note:"329 West 42nd St, bilingual, no ticket, arrive about 9:40 AM, 5 min walk from Hampton Inn. 45F feels like 31F, warm layers."});
     events.push({id:uid++,day:4,start:T(11,15),dur:45,title:"Subway downtown to Chinatown",kind:"see",locked:false,note:"Sunday schedule Christmas Day, add 10 to 15 min."});
-    events.push({id:uid++,day:4,start:T(12,0),dur:45,title:"Lunch: Shu Jiao Fu Zhou",kind:"food",locked:false,placeId:"shujiao",note:"295 Grand St. Fuzhou dumplings, peanut butter noodles, fish ball soup. Cash only, daily 8 AM to 8 PM, no Christmas closure posted."});
-    events.push({id:uid++,day:4,start:T(13,0),dur:20,title:"Freeman Alley",kind:"see",locked:false,placeId:"gfreemanalley",note:"Off Rivington St, free street-art alley, walk through, photos."});
+    events.push({id:uid++,day:4,start:T(12,30),dur:45,title:"Lunch: Shu Jiao Fu Zhou",kind:"food",locked:false,placeId:"shujiao",note:"295 Grand St. Fuzhou dumplings, peanut butter noodles, fish ball soup. Cash only, daily 8 AM to 8 PM, no Christmas closure posted."});
+    events.push({id:uid++,day:4,start:T(12,0),dur:20,title:"Freeman Alley",kind:"see",locked:false,placeId:"gfreemanalley",note:"Off Rivington St, free street-art alley, walk through, photos."});
     events.push({id:uid++,day:4,start:T(13,30),dur:30,title:"Old Friend Photobooth",kind:"shop",locked:false,placeId:"goldfriendphotobooth",note:"145 Allen St, daily 10 AM to 10 PM, $8 per strip, card/tap only, no Christmas closure posted."});
     events.push({id:uid++,day:4,start:T(14,15),dur:90,title:"OPTIONAL Staten Island Ferry round trip",kind:"see",locked:false,note:"Optional only if energy, not required. Free, every 30 min holiday schedule."});
     events.push({id:uid++,day:4,start:T(17,45),dur:75,title:"Dinner open, family choice near hotel",kind:"food",locked:false,note:"Koreatown dinner done Thu Dec 24 night."});
   }
+  /* Dec 24 correction: Freeman Alley before lunch on Fri. */
+  events.forEach(function(e){if(e.day!==4)return;
+    if(/Freeman Alley/.test(e.title||"")){e.start=T(12,0);e.dur=20;}
+    if(/Shu Jiao Fu Zhou/.test(e.title||"")&&/Lunch/.test(e.title||"")){e.start=T(12,30);e.dur=45;}
+  });
   /* Dec 23 on site: UGG card station looked over, remove Wed UGG blocks. */
   events=events.filter(function(e){return !(e.day===2&&(e.placeId==="ugg5"||/UGG/.test(e.title||"")));});
   SYNC.ts=data.ts||0; SYNC.lastJson=stateJson();
